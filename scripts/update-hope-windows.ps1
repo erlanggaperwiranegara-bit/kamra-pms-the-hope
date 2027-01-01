@@ -114,6 +114,8 @@ frappe.connect()
 try:
     from kamra.front_office_hope import fo_setup_hope_heritage, fo_grant_owner_full_access
     res = fo_setup_hope_heritage()
+    from kamra.price_list_hope import fo_apply_price_list_2027
+    fo_apply_price_list_2027()
     own = fo_grant_owner_full_access()
     frappe.db.commit()
     print("HOPE_SETUP_OK:", res.get("property"), "owners_upgraded=", own.get("upgraded_users"))

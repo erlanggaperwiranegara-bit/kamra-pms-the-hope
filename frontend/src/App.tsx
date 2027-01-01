@@ -101,6 +101,7 @@ const HopeFinance = lazy(() => import("./screens/HopeFinance"))
 const HopeHousekeeping = lazy(() => import("./screens/HopeHousekeeping"))
 const HopeMaintenance = lazy(() => import("./screens/HopeMaintenance"))
 const HopeOwner = lazy(() => import("./screens/HopeOwner"))
+const HopePriceList = lazy(() => import("./screens/HopePriceList"))
 const ConfiguredScreen = lazy(() => import("./screens/ConfiguredScreen"))
 const CalendarView = lazy(() =>
   import("./components/CalendarView").then((m) => ({ default: m.CalendarView })),
@@ -242,6 +243,7 @@ export default function App() {
           <Route path="housekeeping-hope" element={<HopeHousekeeping />} />
           <Route path="maintenance-hope" element={<HopeMaintenance />} />
           <Route path="owner-hope" element={<HopeOwner />} />
+          <Route path="price-list-hope" element={<HopePriceList />} />
           <Route path="apps" element={<AppLauncher />} />
           <Route path="marketplace" element={<Marketplace />} />
           <Route path="agents" element={<Agents />} />

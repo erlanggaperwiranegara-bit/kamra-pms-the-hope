@@ -55,10 +55,10 @@ class TestFrontOfficeHopePure(unittest.TestCase):
 		self.assertEqual(
 			by_type,
 			{
-				"Standar Reguler": 58,
-				"Standar Exclusive": 3,
-				"Luxury Reguler": 4,
-				"Luxury Exclusive": 13,
+				"Standar Non-AC": 58,
+				"Superior Non-AC": 4,
+				"Deluxe AC": 8,
+				"Family Suite AC": 8,
 			},
 		)
 

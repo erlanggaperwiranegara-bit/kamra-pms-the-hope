@@ -39,44 +39,20 @@ FO_APPROVER_ROLES = {"Front Desk", *ADMIN}
 # - Gedung Timur: 38 rooms | Gedung Barat: 40 rooms
 # - Lantai 1: 19 | Lantai 2: 34 | Lantai 3: 25
 # - View Pool: 30 | View Garden: 48
-# - Standar Reguler: 58 | Standar Exclusive: 3 | Luxury Reguler: 4 | Luxury Exclusive: 13
+# - Tarif 2027: Standar Non-AC 58 | Superior Non-AC 4 | Deluxe AC 8 | Family Suite AC 8 (sample split)
 HOPE_ROOM_TYPES = [
-	{
-		"name": "Standar Reguler",
-		"code": "STDR",
-		"base_price": 850000,
-		"adults_capacity": 2,
-		"children_capacity": 1,
-		"tax_percent": 10,
-		"description": "Kamar Standar Reguler The Hope Heritage (kapasitas 2 dewasa).",
-	},
-	{
-		"name": "Standar Exclusive",
-		"code": "STDE",
-		"base_price": 1150000,
-		"adults_capacity": 2,
-		"children_capacity": 1,
-		"tax_percent": 10,
-		"description": "Kamar Standar Exclusive dengan tata ruang ekstra luas.",
-	},
-	{
-		"name": "Luxury Reguler",
-		"code": "LUXR",
-		"base_price": 1650000,
-		"adults_capacity": 2,
-		"children_capacity": 2,
-		"tax_percent": 10,
-		"description": "Kamar Luxury Reguler dengan balkon & fasilitas bintang lima.",
-	},
-	{
-		"name": "Luxury Exclusive",
-		"code": "LUXE",
-		"base_price": 2400000,
-		"adults_capacity": 3,
-		"children_capacity": 2,
-		"tax_percent": 10,
-		"description": "Suite Luxury Exclusive The Hope Heritage dengan area duduk & pemandangan terbaik.",
-	},
+	{"name": "Standar Non-AC", "code": "SNA", "base_price": 200000, "adults_capacity": 2,
+	 "children_capacity": 0, "tax_percent": 10, "legacy": "Standar Reguler",
+	 "description": "Kipas angin, air mineral, gratis kolam renang (maks 2 orang)."},
+	{"name": "Superior Non-AC", "code": "SPN", "base_price": 300000, "adults_capacity": 3,
+	 "children_capacity": 0, "tax_percent": 10, "legacy": "Luxury Reguler",
+	 "description": "Teras view alam, gratis kolam renang (maks 3 orang)."},
+	{"name": "Deluxe AC", "code": "DLX", "base_price": 420000, "adults_capacity": 2,
+	 "children_capacity": 0, "tax_percent": 10, "legacy": "Luxury Exclusive",
+	 "description": "AC, TV, air panas, amenities, gratis kolam renang (maks 2 orang)."},
+	{"name": "Family Suite AC", "code": "FST", "base_price": 630000, "adults_capacity": 4,
+	 "children_capacity": 0, "tax_percent": 10, "legacy": "Standar Exclusive",
+	 "description": "AC, TV, air panas, teras view alam, gratis kolam renang (maks 4 orang)."},
 ]
 
 HOPE_PUBLIC_AREAS = [
@@ -197,10 +173,10 @@ def generate_hope_78_sample_rooms() -> list[dict]:
 		("Barat", "Lantai 3", 13, 5),
 	]
 	type_pool = (
-		["Standar Reguler"] * 58
-		+ ["Standar Exclusive"] * 3
-		+ ["Luxury Reguler"] * 4
-		+ ["Luxury Exclusive"] * 13
+		["Standar Non-AC"] * 58
+		+ ["Superior Non-AC"] * 4
+		+ ["Deluxe AC"] * 8
+		+ ["Family Suite AC"] * 8
 	)
 	rooms: list[dict] = []
 	idx = 0
@@ -1093,6 +1069,12 @@ def fo_setup_hope_heritage(property: str | None = None):
 			{"property": prop_name, "room_type_name": spec["name"]},
 			"name",
 		)
+		if not existing_rt:  # site still on the pre-2027 sample names
+			existing_rt = frappe.db.get_value(
+				"Room Type",
+				{"property": prop_name, "room_type_name": spec["legacy"]},
+				"name",
+			)
 		if existing_rt:
 			rt_name_by_label[spec["name"]] = existing_rt
 			continue

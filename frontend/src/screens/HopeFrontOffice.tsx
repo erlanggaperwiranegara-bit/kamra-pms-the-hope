@@ -139,6 +139,10 @@ const TYPE_SHORT: Record<string, string> = {
   "Standar Exclusive": "STD-E",
   "Luxury Reguler": "LUX-R",
   "Luxury Exclusive": "LUX-E",
+  "Standar Non-AC": "STD",
+  "Superior Non-AC": "SUP",
+  "Deluxe AC": "DLX",
+  "Family Suite AC": "FAM",
 }
 
 function shortType(name: string): string {
