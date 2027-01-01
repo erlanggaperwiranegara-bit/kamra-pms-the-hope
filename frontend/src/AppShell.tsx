@@ -844,6 +844,18 @@ export default function AppShell() {
             >
               <span>FO The Hope</span>
             </button>
+            <button
+              type="button"
+              onClick={() => navigate("/denah-hope", { state: { app: "front-desk" } })}
+              className={cn(
+                "inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors",
+                location.pathname === "/denah-hope"
+                  ? "bg-brand-600 text-white shadow-sm"
+                  : "border border-cyan-200 bg-white text-zinc-700 hover:bg-cyan-50",
+              )}
+            >
+              <span>Denah 2D/3D</span>
+            </button>
             {apps.some((a) => a.id === "finance") && (
               <button
                 type="button"
@@ -911,6 +923,7 @@ export default function AppShell() {
                 location.pathname !== "/housekeeping-hope" &&
                 location.pathname !== "/maintenance-hope" &&
                 location.pathname !== "/price-list-hope" &&
+                location.pathname !== "/denah-hope" &&
                 location.pathname !== "/owner"
               const Icon = app.icon
               return (
