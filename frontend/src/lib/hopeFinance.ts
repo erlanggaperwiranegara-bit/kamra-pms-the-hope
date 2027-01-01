@@ -160,6 +160,7 @@ export interface HopeNotaData {
     address: string
     phone: string
     email: string
+    website?: string
     footer: string
   }
   document: {

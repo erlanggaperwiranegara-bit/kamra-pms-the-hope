@@ -144,7 +144,7 @@ function buildPrintHtml(nota: HopeNotaData, format: NotaFormat): string {
     <div class="header">
       <div>
         <div class="title">${esc(nota.hotel.name)}</div>
-        <div class="muted">${esc(nota.hotel.address)} · Telp: ${esc(nota.hotel.phone)}</div>
+        <div class="muted">${esc(nota.hotel.address)} · Telp: ${esc(nota.hotel.phone)}${nota.hotel.website ? ` · ${esc(nota.hotel.website)}` : ""}</div>
         <div class="muted">NPWP: ${esc(nota.hotel.npwp)}</div>
       </div>
       <div style="text-align:right">
@@ -354,6 +354,7 @@ export default function HopeNotaPrint(props: {
                 </h2>
                 <p className="text-xs opacity-80">
                   {nota.hotel.address} · Telp: {nota.hotel.phone}
+                  {nota.hotel.website ? ` · ${nota.hotel.website}` : ""}
                 </p>
                 <p className="text-xs opacity-80">NPWP: {nota.hotel.npwp}</p>
               </div>

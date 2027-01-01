@@ -32,12 +32,39 @@ from kamra.settings import get_setting
 PB1_FLAT_RATE = 10.0
 
 EXTRA_PRESETS: list[dict] = [
+	# Kolam Renang (2027)
+	{"key": "pool_weekday", "label": "Tiket Kolam Renang (Weekday)", "charge_type": "Misc", "default_amount": 20000, "tax_rate": 10.0},
+	{"key": "pool_weekend", "label": "Tiket Kolam Renang (Weekend)", "charge_type": "Misc", "default_amount": 25000, "tax_rate": 10.0},
+	{"key": "float_kids", "label": "Sewa Pelampung Anak (2 Jam)", "charge_type": "Misc", "default_amount": 15000, "tax_rate": 10.0},
+	{"key": "float_big_wd", "label": "Sewa Pelampung Besar / Floaties (Weekday)", "charge_type": "Misc", "default_amount": 25000, "tax_rate": 10.0},
+	{"key": "float_big_we", "label": "Sewa Pelampung Besar / Floaties (Weekend)", "charge_type": "Misc", "default_amount": 30000, "tax_rate": 10.0},
+	# Photoshoot (2027)
+	{"key": "photo_reg_hr", "label": "Photoshoot Reguler / Wisuda (Per Jam)", "charge_type": "Misc", "default_amount": 60000, "tax_rate": 10.0},
+	{"key": "photo_reg_3h", "label": "Photoshoot Reguler / Wisuda (Paket 3 Jam)", "charge_type": "Misc", "default_amount": 150000, "tax_rate": 10.0},
+	{"key": "photo_com_hr", "label": "Photoshoot Komersial / Prewedding (Per Jam)", "charge_type": "Misc", "default_amount": 120000, "tax_rate": 10.0},
+	{"key": "photo_com_3h", "label": "Photoshoot Komersial / Prewedding (Paket 3 Jam)", "charge_type": "Misc", "default_amount": 325000, "tax_rate": 10.0},
+	{"key": "photo_yb_hr", "label": "Photoshoot Yearbook Sekolah (Per Jam)", "charge_type": "Misc", "default_amount": 75000, "tax_rate": 10.0},
+	{"key": "photo_yb_3h", "label": "Photoshoot Yearbook Sekolah (Paket 3 Jam)", "charge_type": "Misc", "default_amount": 175000, "tax_rate": 10.0},
+	# Venue Rental (2027)
+	{"key": "ballroom_hr", "label": "Ballroom Per Jam (Min. 2 Jam)", "charge_type": "Misc", "default_amount": 725000, "tax_rate": 10.0},
+	{"key": "ballroom_half", "label": "Ballroom Half-Day (4 Jam)", "charge_type": "Misc", "default_amount": 2700000, "tax_rate": 10.0},
+	{"key": "ballroom_eve", "label": "Ballroom Evening / Gala Dinner (4 Jam)", "charge_type": "Misc", "default_amount": 2900000, "tax_rate": 10.0},
+	{"key": "ballroom_full", "label": "Ballroom Full-Day Corporate (8 Jam)", "charge_type": "Misc", "default_amount": 5000000, "tax_rate": 10.0},
+	{"key": "ballroom_wed", "label": "Ballroom Wedding (Hari H)", "charge_type": "Misc", "default_amount": 8500000, "tax_rate": 10.0},
+	{"key": "meeting_half", "label": "Meeting Room Half-Day (4 Jam)", "charge_type": "Misc", "default_amount": 1350000, "tax_rate": 10.0},
+	{"key": "meeting_full", "label": "Meeting Room Full-Day (8 Jam)", "charge_type": "Misc", "default_amount": 2450000, "tax_rate": 10.0},
+	{"key": "garden_comm", "label": "Garden Komunitas (Per Orang, Min. 10)", "charge_type": "Misc", "default_amount": 55000, "tax_rate": 10.0},
+	{"key": "garden_wed", "label": "Garden Wedding & Private Party (Hari H)", "charge_type": "Misc", "default_amount": 9500000, "tax_rate": 10.0},
+	{"key": "loading_h1", "label": "Add-on Loading H-1 (Ballroom / Garden)", "charge_type": "Misc", "default_amount": 500000, "tax_rate": 10.0},
+	{"key": "ot_ballroom", "label": "Overtime Ballroom (Per Jam)", "charge_type": "Misc", "default_amount": 650000, "tax_rate": 10.0},
+	{"key": "ot_meeting", "label": "Overtime Meeting Room (Per Jam)", "charge_type": "Misc", "default_amount": 355000, "tax_rate": 10.0},
+	{"key": "venue_deposit", "label": "Security Deposit Wedding/Event (Refund H+1)", "charge_type": "Misc", "default_amount": 1000000, "tax_rate": 0.0},
+	# Operasional Kamar & Lainnya
 	{"key": "extra_bed", "label": "Extra Bed", "charge_type": "Extra Guests", "default_amount": 250000, "tax_rate": 10.0},
 	{"key": "breakfast", "label": "Breakfast Tambahan", "charge_type": "Food & Beverage", "default_amount": 125000, "tax_rate": 10.0},
 	{"key": "minibar", "label": "Minibar Kamar", "charge_type": "Minibar", "default_amount": 75000, "tax_rate": 10.0},
 	{"key": "laundry", "label": "Laundry", "charge_type": "Laundry", "default_amount": 90000, "tax_rate": 10.0},
 	{"key": "room_service", "label": "Restaurant / Room Service", "charge_type": "Food & Beverage", "default_amount": 150000, "tax_rate": 10.0},
-	{"key": "venue_rent", "label": "Sewa Auditorium / Rooftop", "charge_type": "Misc", "default_amount": 2500000, "tax_rate": 10.0},
 	{"key": "late_checkout", "label": "Late Check-Out Fee", "charge_type": "Late Checkout", "default_amount": 350000, "tax_rate": 10.0},
 	{"key": "damage_fee", "label": "Denda Kerusakan Aset", "charge_type": "Stolen / Damaged Items", "default_amount": 200000, "tax_rate": 0.0},
 ]
@@ -576,6 +603,7 @@ def finance_nota_data(folio: str | None = None, reservation: str | None = None, 
 			"address": ", ".join(x for x in [prop.get("address_line"), prop.get("city"), prop.get("state")] if x) or "Indonesia",
 			"phone": prop.get("phone") or "-",
 			"email": prop.get("email") or "-",
+			"website": prop.get("website") or "www.thehopeheritage.com",
 			"footer": prop.get("invoice_footer") or "Terima kasih telah menginap di The Hope Heritage.",
 		},
 		"document": {

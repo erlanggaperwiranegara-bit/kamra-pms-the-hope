@@ -886,6 +886,20 @@ export default function AppShell() {
                 <span>Maintenance</span>
               </button>
             )}
+            {apps.some((a) => a.id === "finance" || a.id === "front-desk") && (
+              <button
+                type="button"
+                onClick={() => navigate("/price-list-hope", { state: { app: "finance" } })}
+                className={cn(
+                  "inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors",
+                  location.pathname === "/price-list-hope"
+                    ? "bg-brand-600 text-white shadow-sm"
+                    : "border border-teal-200 bg-white text-zinc-700 hover:bg-teal-50",
+                )}
+              >
+                <span>Daftar Harga 2027</span>
+              </button>
+            )}
             {apps.map((app) => {
               const firstRoute = app.items.find((i) => i.to)?.to
               if (!firstRoute) return null
@@ -896,6 +910,7 @@ export default function AppShell() {
                 location.pathname !== "/finance-hope" &&
                 location.pathname !== "/housekeeping-hope" &&
                 location.pathname !== "/maintenance-hope" &&
+                location.pathname !== "/price-list-hope" &&
                 location.pathname !== "/owner"
               const Icon = app.icon
               return (
