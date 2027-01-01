@@ -284,6 +284,18 @@ MODULES: tuple[Module, ...] = (
 				S("desk_hold_hours", "Hold desk enquiries for", "number", 24, min=1, max=720, unit="hours",
 				  hint="How long an enquiry hold made in the booking dialog keeps its room. The desk can change "
 				       "it for each hold. When it runs out the hold is released and the room goes back on sale."),
+				S("manual_hold_decision_only", "Never auto-cancel expired HOLD reservations", "check", 0,
+				  hint="On: expired HOLD bookings stay held and alert the Front Office to manually Extend, "
+				       "Confirm, or Release with an audit log."),
+				S("fo_verification_required", "Require Front Office verification before marking rooms Ready", "check", 0,
+				  hint="On: Housekeeping marks completed rooms Clean (pending verification); only Front Desk "
+				       "or Hotel Admin can approve them to Ready."),
+				S("require_fo_verified_ready_at_checkin", "Block check-in unless assigned room is Ready", "check", 0,
+				  hint="On: check-in and in-house room moves refuse any room that is Dirty, Clean awaiting "
+				       "verification, or Out of Order (Maintenance)."),
+				S("require_full_payment_at_checkin", "Require full payment (or OTA prepaid) before check-in", "check", 0,
+				  hint="On: guests must settle 100% of the stay (or be OTA prepaid / approved corporate credit) "
+				       "before keys are issued at check-in."),
 				S("sell_message", "Sell message", "textarea", store=P,
 				  hint="Shown in the booking dialog and used by the AI agent as its upsell prompt."),
 			)),

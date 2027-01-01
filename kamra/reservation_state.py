@@ -175,6 +175,10 @@ def expire_holds() -> dict:
 		limit=200,
 	)
 	expired = 0
+	from frappe.utils import cint
+
+	from kamra.settings import get_setting
+
 	for name in rows:
 		# one savepoint per hold: a hold that fails to save is rolled back on
 		# its own and logged, and the job carries on releasing the others
@@ -184,6 +188,9 @@ def expire_holds() -> dict:
 			frappe.flags.kamra_status_transition = True
 			frappe.flags.kamra_cancelling = True
 			doc = frappe.get_doc("Reservation", name)
+			if cint(get_setting(doc.property, "manual_hold_decision_only", 0)):
+				frappe.db.release_savepoint(savepoint)
+				continue
 			doc.status = "Cancelled"
 			# cancellation_reason is a fixed list (reports group by it); the
 			# specific cause goes in the free-text note

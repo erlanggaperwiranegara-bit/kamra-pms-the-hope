@@ -192,7 +192,7 @@
    "fieldname": "source",
    "fieldtype": "Select",
    "label": "Source",
-   "options": "Manual\nAI Agent\nPhone\nWalk-in\nOTA\nWebsite\nPMS"
+   "options": "Manual\nAI Agent\nPhone\nWhatsApp\nWalk-in\nOTA\nWebsite\nPMS"
   },
   {
    "description": "OTA name for channel bookings, e.g. booking.com",

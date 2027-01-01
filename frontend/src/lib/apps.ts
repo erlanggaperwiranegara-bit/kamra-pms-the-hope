@@ -143,6 +143,9 @@ export const APPS: AppDef[] = [
     roles: ["Front Desk", "Night Auditor", "Hotel Admin", "System Manager", "Administrator"],
     items: [
       { to: "/", label: "Today", icon: Home },
+      { to: "/fo-hope", label: "FO The Hope Heritage", icon: Building2, featured: true,
+        perm: ["Room", "view_rooms"],
+        keywords: ["Denah", "Floorplan", "Timur", "Barat", "Verifikasi", "Area Umum", "Hope", "HOLD"] },
       { to: "/assistant", label: "Kamra Agent", icon: Sparkles, featured: true,
         keywords: ["AI", "Assistant", "Copilot", "Ask"] },
       { to: "/in-house", label: "In House", icon: BedDouble,

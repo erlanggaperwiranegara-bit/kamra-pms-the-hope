@@ -1,0 +1,229 @@
+{
+ "actions": [],
+ "allow_rename": 1,
+ "autoname": "format:{property}-{area_name}",
+ "creation": "2026-12-28 00:00:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "property",
+  "area_name",
+  "area_code",
+  "category",
+  "column_break_a",
+  "area_status",
+  "supports_event",
+  "last_verified_by",
+  "last_verified_on",
+  "sb_event",
+  "event_name",
+  "event_start",
+  "event_end",
+  "sb_verification",
+  "pending_report_by",
+  "pending_report_on",
+  "pending_note",
+  "maintenance_reason",
+  "checklist_summary",
+  "notes"
+ ],
+ "fields": [
+  {
+   "fieldname": "property",
+   "fieldtype": "Link",
+   "in_standard_filter": 1,
+   "label": "Property",
+   "options": "Property",
+   "reqd": 1
+  },
+  {
+   "fieldname": "area_name",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Area Name",
+   "reqd": 1
+  },
+  {
+   "fieldname": "area_code",
+   "fieldtype": "Data",
+   "label": "Area Code"
+  },
+  {
+   "default": "Other",
+   "fieldname": "category",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Category",
+   "options": "Taman\nAuditorium\nKolam Renang\nArea Bermain Anak\nRooftop\nOther",
+   "reqd": 1
+  },
+  {
+   "fieldname": "column_break_a",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "Ready",
+   "fieldname": "area_status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Area Status",
+   "options": "Ready\nNeeds Cleaning\nPending Verification\nIn Event\nMaintenance",
+   "reqd": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "supports_event",
+   "fieldtype": "Check",
+   "label": "Supports Event Booking"
+  },
+  {
+   "fieldname": "last_verified_by",
+   "fieldtype": "Link",
+   "label": "Last Verified By",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "last_verified_on",
+   "fieldtype": "Datetime",
+   "label": "Last Verified On",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sb_event",
+   "fieldtype": "Section Break",
+   "label": "Active Event"
+  },
+  {
+   "fieldname": "event_name",
+   "fieldtype": "Data",
+   "label": "Event Name"
+  },
+  {
+   "fieldname": "event_start",
+   "fieldtype": "Datetime",
+   "label": "Event Start"
+  },
+  {
+   "fieldname": "event_end",
+   "fieldtype": "Datetime",
+   "label": "Event End"
+  },
+  {
+   "fieldname": "sb_verification",
+   "fieldtype": "Section Break",
+   "label": "Cleaning & Maintenance"
+  },
+  {
+   "fieldname": "pending_report_by",
+   "fieldtype": "Link",
+   "label": "Reported By",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "pending_report_on",
+   "fieldtype": "Datetime",
+   "label": "Reported On",
+   "read_only": 1
+  },
+  {
+   "fieldname": "pending_note",
+   "fieldtype": "Small Text",
+   "label": "Pending Report Note"
+  },
+  {
+   "fieldname": "maintenance_reason",
+   "fieldtype": "Small Text",
+   "label": "Maintenance Reason"
+  },
+  {
+   "fieldname": "checklist_summary",
+   "fieldtype": "Small Text",
+   "label": "Checklist Summary"
+  },
+  {
+   "fieldname": "notes",
+   "fieldtype": "Small Text",
+   "label": "Notes"
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "links": [],
+ "modified": "2026-12-28 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Kamra",
+ "name": "Public Area",
+ "naming_rule": "Expression",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Hotel Admin",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Front Desk",
+   "write": 1
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "role": "Housekeeping",
+   "write": 1
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "role": "Housekeeping Supervisor",
+   "write": 1
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "role": "Finance"
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "role": "Night Auditor"
+  },
+  {
+   "read": 1,
+   "role": "Owner"
+  }
+ ],
+ "row_format": "Dynamic",
+ "sort_field": "area_name",
+ "sort_order": "ASC",
+ "states": [],
+ "title_field": "area_name",
+ "track_changes": 1
+}

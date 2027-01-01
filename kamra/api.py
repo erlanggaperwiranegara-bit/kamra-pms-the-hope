@@ -6519,6 +6519,10 @@ def check_in(reservation: str, room: str | None = None,
 	)
 	moved_from = None
 	audit_approver = None
+	if doc.status != "Confirmed" and doc.status != "Checked In":
+		from kamra.settings import get_setting
+		if cint(get_setting(doc.property, "require_fo_verified_ready_at_checkin", 0)):
+			frappe.throw(_("Check-in ditolak: Hanya reservasi berstatus Confirmed yang dapat check-in (status saat ini: {0}).").format(doc.status))
 	if doc.status == "Confirmed":
 		audit_approver = assert_audit_closed(doc, supervisor, supervisor_pin)
 		target = early_arrival_to(doc)
@@ -6546,6 +6550,12 @@ def check_in(reservation: str, room: str | None = None,
 	from kamra.savings import log_action
 	if doc.room:
 		where = frappe.db.get_value("Room", doc.room, "room_number") or doc.room
+		from kamra.front_office_hope import append_status_log
+		append_status_log(
+			property=doc.property, target_type="Room", room=doc.room, room_number=where,
+			from_status="READY", to_status="OCCUPIED", action_type="check_in",
+			reason=f"Check-in {doc.guest_name}", reference_doctype="Reservation", reference_name=doc.name,
+		)
 	else:
 		where = "the whole villa"
 	log_action("check_in", "Reservation", doc.name, doc.property,
@@ -7544,6 +7554,14 @@ def check_out(reservation: str, credit_override_reason: str | None = None,
 		           rationale=room_check_skip_reason.strip())
 	log_action("check_out", "Reservation", doc.name, doc.property,
 	           rationale=f"{doc.guest_name} departed")
+	if doc.room:
+		from kamra.front_office_hope import append_status_log
+		append_status_log(
+			property=doc.property, target_type="Room", room=doc.room,
+			from_status="OCCUPIED", to_status="DIRTY", action_type="check_out",
+			reason=f"Check-out {doc.guest_name} — masuk antrean HK.",
+			reference_doctype="Reservation", reference_name=doc.name,
+		)
 	out = {"ok": True, "reservation": doc.name}
 	if credit:
 		out["credit_warnings"] = [
@@ -7617,6 +7635,12 @@ def set_housekeeping_status(room: str, status: str, expected: str | None = None)
 		frappe.throw(
 			_("Only a housekeeping supervisor can set a room to {0}.").format(status),
 			frappe.PermissionError)
+	from kamra.front_office_hope import append_status_log, is_fo_approver
+	from kamra.settings import get_setting
+	if status == "Ready" and cint(get_setting(r.property, "fo_verification_required", 0)) and not is_fo_approver():
+		frappe.throw(
+			_("Hanya Front Office yang dapat menyetujui status kamar menjadi Ready. Tandai Clean untuk mengirim ke antrean verifikasi FO."),
+			frappe.PermissionError)
 	_offline_conflict(_("Room {0}").format(room), expected, r.housekeeping_status, status)
 	if status == r.housekeeping_status:
 		return {"ok": True, "room": room, "status": status}
@@ -7624,6 +7648,11 @@ def set_housekeeping_status(room: str, status: str, expected: str | None = None)
 	from kamra.savings import log_action
 	log_action("room_status", "Room", room, r.property,
 	           rationale=f"{r.housekeeping_status or '-'} → {status}")
+	append_status_log(
+		property=r.property, target_type="Room", room=room,
+		from_status=r.housekeeping_status or "-", to_status=status,
+		action_type="room_housekeeping_status",
+	)
 	if status == "Out of Order":
 		# set_value skips the Room hooks, so the bell is told here
 		from kamra.notifications import room_out_of_order
@@ -8509,6 +8538,14 @@ def move_reservation(reservation: str, new_room: str,
 	if frappe.db.get_value("Room", new_room, "property") != doc.property:
 		frappe.throw(_("Room {0} is not in this property.").format(new_room))
 	old_room = doc.room
+	if doc.status == "Checked In" and new_room != old_room:
+		from kamra.settings import get_setting
+		if cint(get_setting(doc.property, "require_fo_verified_ready_at_checkin", 0)):
+			new_hk = frappe.db.get_value("Room", new_room, "housekeeping_status")
+			if new_hk != "Ready":
+				new_num = frappe.db.get_value("Room", new_room, "room_number") or new_room
+				frappe.throw(_("Pindah kamar ditolak: Kamar tujuan {0} berstatus {1} (wajib READY hasil verifikasi FO).").format(
+					new_num, new_hk or "Dirty"))
 	old_type = doc.room_type
 	old_amount = float(doc.amount_after_tax or 0)
 	new_type = frappe.db.get_value("Room", new_room, "room_type")
@@ -8532,6 +8569,19 @@ def move_reservation(reservation: str, new_room: str,
 		                    {"occupancy_status": "Vacant",
 		                     "housekeeping_status": "Dirty"})
 		frappe.db.set_value("Room", new_room, "occupancy_status", "Occupied")
+		from kamra.front_office_hope import append_status_log
+		append_status_log(
+			property=doc.property, target_type="Room", room=old_room,
+			from_status="OCCUPIED", to_status="DIRTY", action_type="room_move_out",
+			reason=reason or f"Tamu {doc.guest_name} pindah kamar -> {new_room}",
+			reference_doctype="Reservation", reference_name=doc.name,
+		)
+		append_status_log(
+			property=doc.property, target_type="Room", room=new_room,
+			from_status="READY", to_status="OCCUPIED", action_type="room_move_in",
+			reason=reason or f"Tamu {doc.guest_name} pindah dari {old_room}",
+			reference_doctype="Reservation", reference_name=doc.name,
+		)
 	if old_room and old_room != new_room:
 		# an open restaurant bill already belongs to this stay (it posts to
 		# the stay's folio); its room follows so the outlet shows the new one

@@ -30,9 +30,9 @@ from kamra.pricing import price_cache
 # The sites a booking can arrive from. Channel managers spell them their own
 # way ("BookingCom", "booking"); one name per site keeps reports and badges
 # together whether the booking came in by API or was keyed from the email.
-OTA_CHANNELS = ["Booking.com", "Agoda", "Airbnb", "Expedia", "MakeMyTrip",
-                "Goibibo"]
-_CHANNEL_ALIASES = {"booking": "Booking.com", "mmt": "MakeMyTrip"}
+OTA_CHANNELS = ["Booking.com", "Agoda", "Traveloka", "Tiket.com", "Airbnb",
+                "Expedia", "MakeMyTrip", "Goibibo"]
+_CHANNEL_ALIASES = {"booking": "Booking.com", "mmt": "MakeMyTrip", "tiket": "Tiket.com"}
 
 
 def canonical_channel(name: str | None) -> str | None:

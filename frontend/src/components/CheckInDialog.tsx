@@ -119,6 +119,8 @@ interface Flow {
   steps: Step[]
   /** Hard blockers only (room). */
   missing_required: string[]
+  /** Property-level FO hard blockers (room Ready verification, 100% payment). */
+  fo_blockers?: { code: string; title: string; message: string; remaining?: number }[]
   /** Soft-required steps still open — warn, allow check-in, backfill later. */
   pending_backfill: { step: string; title: string; tip: string }[]
   rooms: Room[]
@@ -1438,6 +1440,14 @@ export default function CheckInDialog(props: {
                 <p className="text-sm font-medium text-rose-700">
                   {t("Assign a room before check-in.")}
                 </p>
+              ) : (flow.fo_blockers?.length ?? 0) > 0 ? (
+                <div className="space-y-1.5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-900">
+                  {flow.fo_blockers!.map((b) => (
+                    <p key={b.code} className="font-medium">
+                      • {b.message}
+                    </p>
+                  ))}
+                </div>
               ) : softPending > 0 ? (
                 <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
                   {tn(softPending, "{n} item left for after check-in. The guest can go to the room now.", "{n} items left for after check-in. The guest can go to the room now.")}

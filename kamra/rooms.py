@@ -63,10 +63,12 @@ def _user_names(users) -> dict:
 
 
 def _room_or_404(room: str) -> dict:
-	r = frappe.db.get_value(
-		"Room", room,
-		["name", "property", "room_number", "room_type", "floor",
-		 "housekeeping_status", "occupancy_status", "notes"], as_dict=True)
+	fields = ["name", "property", "room_number", "room_type", "floor",
+	          "housekeeping_status", "occupancy_status", "notes"]
+	for extra in ("building", "room_view", "is_sample_room_number"):
+		if frappe.db.has_column("Room", extra):
+			fields.append(extra)
+	r = frappe.db.get_value("Room", room, fields, as_dict=True)
 	if not r:
 		frappe.throw(_("Room {0} not found.").format(room), frappe.DoesNotExistError)
 	assert_property_access(r.property)
@@ -86,10 +88,14 @@ def rooms_board(property: str):
 	assert_property_access(property)
 	from kamra.business_date import get_business_date
 	today = getdate(get_business_date(property))
+	room_fields = ["name", "room_number", "room_type", "floor",
+	               "housekeeping_status", "occupancy_status"]
+	for extra in ("building", "room_view", "is_sample_room_number"):
+		if frappe.db.has_column("Room", extra):
+			room_fields.append(extra)
 	rooms = frappe.get_all(
 		"Room", filters={"property": property},
-		fields=["name", "room_number", "room_type", "floor",
-		        "housekeeping_status", "occupancy_status"],
+		fields=room_fields,
 		order_by="room_number asc")
 	rt_names = {rt.name: rt.room_type_name for rt in frappe.get_all(
 		"Room Type", filters={"property": property},

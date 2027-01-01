@@ -1241,6 +1241,24 @@ export default function Today() {
         </div>
       </div>
 
+      <Link
+        to="/fo-hope"
+        className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-gradient-to-r from-amber-50 via-white to-emerald-50 px-4 py-3 shadow-sm transition-all hover:border-brand-600/40 hover:shadow"
+      >
+        <div>
+          <p className="text-sm font-bold text-zinc-900">
+            FO The Hope Heritage — Denah Gedung 78 Kamar &amp; 5 Area Umum
+          </p>
+          <p className="text-xs text-zinc-600">
+            Buka tampilan lantai per lantai (Timur &amp; Barat), Kalender Bulanan, Pengingat HOLD 24j Manual, Verifikasi FO, &amp; Impor Nomor Kamar Resmi.
+          </p>
+        </div>
+        <span className="inline-flex items-center gap-1 rounded-xl bg-brand-600 px-3.5 py-2 text-xs font-semibold text-white">
+          Buka FO Command Center
+          <ChevronRight className="size-4" aria-hidden />
+        </span>
+      </Link>
+
       {error && (
         <div className="mb-4 rounded-lg border border-rose-200 bg-rose-50 px-4 py-2 text-sm text-rose-700">
           {translate(error)}

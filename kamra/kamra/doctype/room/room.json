@@ -13,6 +13,9 @@
   "room_type",
   "column_break_a",
   "floor",
+  "building",
+  "room_view",
+  "is_sample_room_number",
   "housekeeping_status",
   "occupancy_status",
   "notes",
@@ -53,6 +56,27 @@
    "fieldname": "floor",
    "fieldtype": "Data",
    "label": "Floor"
+  },
+  {
+   "fieldname": "building",
+   "fieldtype": "Select",
+   "in_standard_filter": 1,
+   "label": "Building",
+   "options": "\nTimur\nBarat"
+  },
+  {
+   "fieldname": "room_view",
+   "fieldtype": "Select",
+   "in_standard_filter": 1,
+   "label": "View",
+   "options": "\nPool\nGarden"
+  },
+  {
+   "default": "0",
+   "description": "Marked when the room number is a temporary sample placeholder awaiting official hotel numbering.",
+   "fieldname": "is_sample_room_number",
+   "fieldtype": "Check",
+   "label": "Sample Room Number"
   },
   {
    "default": "Clean",

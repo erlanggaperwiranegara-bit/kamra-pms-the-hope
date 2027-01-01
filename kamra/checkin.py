@@ -485,18 +485,78 @@ def missing_required(steps: list[dict]) -> list[dict]:
 	return hard_missing(steps)
 
 
+def evaluate_fo_checkin_guards(res, room: str | None = None, ctx: dict | None = None) -> list[dict]:
+	"""Opt-in FO check-in hard guards (enabled for The Hope Heritage):
+	1. require_fo_verified_ready_at_checkin: room must be physically Ready (not Dirty,
+	   Clean awaiting FO verification, or Out of Order / Maintenance).
+	2. require_full_payment_at_checkin: stay must be 100% paid, OTA prepaid, or
+	   billed to an approved corporate account before keys are handed over."""
+	from kamra.ledger import calc_digits, cent_tol
+	from kamra.localization import amount_text
+	from kamra.settings import get_setting
+
+	blockers: list[dict] = []
+	target_room = room or res.room
+	if cint(get_setting(res.property, "require_fo_verified_ready_at_checkin", 0)) and target_room:
+		r = frappe.db.get_value(
+			"Room", target_room, ["room_number", "housekeeping_status", "occupancy_status"], as_dict=True
+		)
+		if r:
+			hk = r.housekeeping_status or "Dirty"
+			if hk == "Out of Order":
+				blockers.append({
+					"code": "room_maintenance",
+					"title": _("Kamar dalam perbaikan (MAINTENANCE)"),
+					"message": _("Check-in ditolak: Kamar {0} sedang berstatus MAINTENANCE. Pilih kamar lain yang READY.").format(
+						r.room_number),
+				})
+			elif hk != "Ready":
+				state_hint = (
+					_("menunggu verifikasi FO (Clean)") if hk == "Clean"
+					else _("masih kotor (DIRTY)")
+				)
+				blockers.append({
+					"code": "room_not_ready",
+					"title": _("Kamar belum berstatus READY"),
+					"message": _("Check-in ditolak: Kamar {0} {1}. Verifikasi kamar menjadi READY atau pilih kamar pengganti.").format(
+						r.room_number, state_hint),
+				})
+
+	if cint(get_setting(res.property, "require_full_payment_at_checkin", 0)):
+		billing = (ctx or {}).get("billing") or _billing(res)
+		payer = billing.get("payer") or "Guest"
+		remaining = flt(billing.get("balance_due") or 0)
+		tol = cent_tol(0.01, calc_digits(res.property))
+		exempt = payer in ("OTA prepaid", "Company", "Group")
+		if not exempt and remaining > tol:
+			blockers.append({
+				"code": "payment_required",
+				"title": _("Pelunasan 100% wajib sebelum Check-In"),
+				"message": _("Check-in ditolak: Pembayaran belum lunas (sisa {0}). Terima pelunasan terlebih dahulu sebelum menyerahkan kunci kamar.").format(
+					amount_text(res.property, remaining)),
+				"remaining": remaining,
+			})
+	return blockers
+
+
 def assert_ready(res, room: str | None = None) -> None:
-	"""check_in's hard gate: a room must be assigned. Other required steps
-	are soft — check_in goes through and the desk finishes them later.
-	Turned off only by server code (frappe.flags), never by a request."""
+	"""check_in's hard gate: a room must be assigned, plus any property-level
+	FO readiness and full-payment guards. Other required steps are soft —
+	check_in goes through and the desk finishes them later. Turned off only
+	by server code (frappe.flags), never by a request."""
 	if frappe.flags.kamra_checkin_steps_off:
 		return
-	steps, _ctx = evaluate(res, room_override=room)
+	steps, ctx = evaluate(res, room_override=room)
 	todo = hard_missing(steps)
 	if todo:
 		frappe.throw(
 			_("Assign a room before check-in."),
 			exc=CheckInStepsMissing, title=_("Check-in not finished"))
+	fo_blockers = evaluate_fo_checkin_guards(res, room=room, ctx=ctx)
+	if fo_blockers:
+		frappe.throw(
+			fo_blockers[0]["message"],
+			exc=CheckInStepsMissing, title=fo_blockers[0]["title"])
 
 
 def early_arrival_to(res) -> str | None:
@@ -718,6 +778,7 @@ def _flow_payload(res, steps, ctx, guest) -> dict:
 		"vocabulary": front_desk_vocabulary(pack_for(res.property)),
 		"steps": steps,
 		"missing_required": [s["step_key"] for s in hard_missing(steps)],
+		"fo_blockers": evaluate_fo_checkin_guards(res, ctx=ctx),
 		"pending_backfill": [
 			{"step": s["step_key"], "title": s["title"], "tip": s.get("tip") or ""}
 			for s in soft_pending(steps)],
@@ -745,12 +806,14 @@ def check_in_readiness(reservation: str):
 	open to finish later. Agents read this; they cannot do the desk's
 	steps for it."""
 	res = _res(reservation)
-	steps, _ctx = evaluate(res)
+	steps, ctx = evaluate(res)
 	hard = hard_missing(steps)
+	fo_blockers = evaluate_fo_checkin_guards(res, ctx=ctx)
 	soft = soft_pending(steps)
 	return {
 		"reservation": res.name, "status": res.status,
-		"ready": res.status == "Confirmed" and not hard,
+		"ready": res.status == "Confirmed" and not hard and not fo_blockers,
+		"fo_blockers": fo_blockers,
 		"missing_required": [{"step": s["step_key"], "title": s["title"], "tip": s["tip"]}
 		                     for s in hard],
 		"pending_backfill": [{"step": s["step_key"], "title": s["title"], "tip": s["tip"]}
