@@ -1246,6 +1246,8 @@ def fo_setup_hope_heritage(property: str | None = None):
 		except Exception:
 			frappe.log_error(title="Hope Heritage demo booking C failed")
 
+	upgraded_owners = _grant_owner_full_control()
+
 	return {
 		"ok": True,
 		"property": prop_name,
@@ -1253,6 +1255,7 @@ def fo_setup_hope_heritage(property: str | None = None):
 		"rooms_created": rooms_created,
 		"areas_created": areas_created,
 		"demo_bookings_created": demo_created,
+		"owner_users_upgraded": upgraded_owners,
 	}
 
 
@@ -1336,3 +1339,42 @@ def fo_import_official_rooms(property: str, rows):
 	log_action("official_rooms_imported", "Property", property, property,
 	           rationale=f"Updated {updated} official room numbers.")
 	return {"ok": True, "updated": updated}
+
+
+def _grant_owner_full_control(target_user: str | None = None) -> list[str]:
+	"""Ensure Owner accounts hold Hotel Admin (Full Control across all Kamra
+	departments: Front Desk, Finance, Housekeeping, Operations, Revenue, F&B,
+	Banquets, Reports, Owner View, and Settings) without mutating Kamra's core
+	DocPerm baseline."""
+	if target_user:
+		users = [target_user]
+	else:
+		users = frappe.get_all(
+			"Has Role",
+			filters={"role": "Owner", "parenttype": "User"},
+			pluck="parent",
+		)
+	upgraded: list[str] = []
+	for email in sorted(set(users)):
+		if not email or email in ("Guest", "Administrator"):
+			continue
+		if not frappe.db.exists("User", {"name": email, "enabled": 1}):
+			continue
+		u = frappe.get_doc("User", email)
+		roles = {r.role for r in u.roles}
+		if "Hotel Admin" not in roles:
+			u.append("roles", {"role": "Hotel Admin"})
+			u.save(ignore_permissions=True)
+			frappe.clear_cache(user=email)
+			upgraded.append(email)
+	return upgraded
+
+
+@frappe.whitelist(methods=["POST"])
+@require_perm("Property", "configure")
+def fo_grant_owner_full_access(user: str | None = None):
+	"""Grant Full Control (Opsi A: Hotel Admin) to all active Owner accounts
+	or to a specific user email."""
+	upgraded = _grant_owner_full_control(target_user=user)
+	return {"ok": True, "upgraded_users": upgraded, "count": len(upgraded)}
+

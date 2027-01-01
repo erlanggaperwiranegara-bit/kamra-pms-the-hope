@@ -109,8 +109,10 @@ export interface AppNavItem {
   group?: string
   /** Other words search (Ctrl/Cmd+K) finds this page by. */
   keywords?: string[]
-  /** Drawn as a highlighted entry in the sidebar (Kamra Agent). */
+  /** Drawn as a highlighted entry in the sidebar (Kamra Agent / FO Command Center). */
   featured?: boolean
+  /** Optional short pill label when featured is true (defaults to "AI"). */
+  badge?: string
 }
 
 export interface AppDef {
@@ -143,7 +145,7 @@ export const APPS: AppDef[] = [
     roles: ["Front Desk", "Night Auditor", "Hotel Admin", "System Manager", "Administrator"],
     items: [
       { to: "/", label: "Today", icon: Home },
-      { to: "/fo-hope", label: "FO The Hope Heritage", icon: Building2, featured: true,
+      { to: "/fo-hope", label: "FO The Hope Heritage", icon: Building2, featured: true, badge: "FO",
         perm: ["Room", "view_rooms"],
         keywords: ["Denah", "Floorplan", "Timur", "Barat", "Verifikasi", "Area Umum", "Hope", "HOLD"] },
       { to: "/assistant", label: "Kamra Agent", icon: Sparkles, featured: true,

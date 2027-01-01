@@ -588,7 +588,7 @@ export default function AppShell() {
             <span className={cn(
               "ml-auto rounded-full px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide",
               isActive ? "bg-white/20 text-white" : "bg-brand-100 text-brand-700",
-            )}>{t("AI")}</span>
+            )}>{item.badge ? item.badge : t("AI")}</span>
           </>
         )}
       </NavLink>
@@ -811,6 +811,63 @@ export default function AppShell() {
             )}
           </div>
         </header>
+        )}
+
+        {!kiosk && !floor && apps.length > 1 && (
+          <nav
+            aria-label="Navigasi Departemen"
+            className="flex items-center gap-1.5 overflow-x-auto border-b border-amber-200/80 bg-gradient-to-r from-amber-50/70 via-white to-emerald-50/70 px-4 py-2 print:hidden"
+          >
+            <button
+              type="button"
+              onClick={() => navigate("/fo-hope", { state: { app: "front-desk" } })}
+              className={cn(
+                "inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors",
+                location.pathname === "/fo-hope"
+                  ? "bg-brand-600 text-white shadow-sm"
+                  : "border border-amber-200 bg-white text-zinc-700 hover:bg-amber-50",
+              )}
+            >
+              <span>FO The Hope</span>
+            </button>
+            {apps.map((app) => {
+              const firstRoute = app.items.find((i) => i.to)?.to
+              if (!firstRoute) return null
+              const active =
+                currentApp?.id === app.id && location.pathname !== "/fo-hope" && location.pathname !== "/owner"
+              const Icon = app.icon
+              return (
+                <button
+                  key={app.id}
+                  type="button"
+                  onClick={() => navigate(firstRoute, { state: { app: app.id } })}
+                  className={cn(
+                    "inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors",
+                    active
+                      ? "bg-brand-600 text-white shadow-sm"
+                      : "border border-zinc-200/90 bg-white text-zinc-700 hover:bg-zinc-100",
+                  )}
+                >
+                  <Icon className="size-3.5 shrink-0" aria-hidden />
+                  <span>{t(app.name)}</span>
+                </button>
+              )
+            })}
+            {apps.some((a) => a.id === "finance" || a.id === "revenue") && (
+              <button
+                type="button"
+                onClick={() => navigate("/owner", { state: { app: "finance" } })}
+                className={cn(
+                  "inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors",
+                  location.pathname === "/owner"
+                    ? "bg-brand-600 text-white shadow-sm"
+                    : "border border-emerald-200 bg-emerald-50/80 text-emerald-900 hover:bg-emerald-100",
+                )}
+              >
+                <span>Owner Summary</span>
+              </button>
+            )}
+          </nav>
         )}
 
         <main
