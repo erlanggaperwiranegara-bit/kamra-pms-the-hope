@@ -198,6 +198,9 @@ export const APPS: AppDef[] = [
       "System Manager", "Administrator",
     ],
     items: [
+      { to: "/housekeeping-hope", label: "HK 78 Kamar & 5 Area", icon: ClipboardCheck, featured: true, badge: "HK",
+        perm: ["Housekeeping Task", "do_housekeeping"],
+        keywords: ["Housekeeping", "Checklist", "Taman", "Auditorium", "Kolam Renang", "Rooftop", "Back-to-Back", "Hope"] },
       // the board is oversight - supervisors and the desk; attendants work
       // from their task list and the phone app
       { to: "/housekeeping-board", label: "Housekeeping Board", icon: LayoutGrid,
