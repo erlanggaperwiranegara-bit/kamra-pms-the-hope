@@ -534,7 +534,7 @@ def hk_report_defect(
 	if area_name:
 		full_desc = f"Lokasi Area Umum: {area_name} ({public_area})\n" + full_desc
 
-	ticket = frappe.get_doc({
+	ticket_payload = {
 		"doctype": "Service Ticket",
 		"property": property,
 		"subject": full_subject,
@@ -544,7 +544,10 @@ def hk_report_defect(
 		"source": "Manual",
 		"room": room or None,
 		"description": full_desc,
-	}).insert(ignore_permissions=True)
+	}
+	if public_area and frappe.db.has_column("Service Ticket", "public_area"):
+		ticket_payload["public_area"] = public_area
+	ticket = frappe.get_doc(ticket_payload).insert(ignore_permissions=True)
 
 	from kamra.savings import log_action
 	log_action(

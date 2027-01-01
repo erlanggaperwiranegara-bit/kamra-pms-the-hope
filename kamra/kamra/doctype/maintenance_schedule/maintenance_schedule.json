@@ -1,0 +1,237 @@
+{
+ "actions": [],
+ "allow_rename": 1,
+ "autoname": "format:PM-{#####}",
+ "creation": "2027-01-01 00:00:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "property",
+  "schedule_name",
+  "asset_category",
+  "active",
+  "column_break_a",
+  "location_type",
+  "public_area",
+  "building",
+  "floor",
+  "sb_cadence",
+  "frequency_days",
+  "next_due_date",
+  "column_break_b",
+  "last_done_date",
+  "last_done_by",
+  "sb_cost",
+  "last_cost",
+  "last_vendor",
+  "column_break_c",
+  "checklist_notes",
+  "last_notes"
+ ],
+ "fields": [
+  {
+   "fieldname": "property",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Property",
+   "options": "Property",
+   "reqd": 1
+  },
+  {
+   "fieldname": "schedule_name",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Schedule Name",
+   "reqd": 1
+  },
+  {
+   "default": "AC & HVAC",
+   "fieldname": "asset_category",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Asset Category",
+   "options": "AC & HVAC\nKolam Renang & Pompa\nListrik & Genset\nPlumbing & Air\nAudio Visual & Auditorium\nTaman & Irigasi\nRooftop & Waterproofing\nPlayground & Keselamatan\nLainnya"
+  },
+  {
+   "default": "1",
+   "fieldname": "active",
+   "fieldtype": "Check",
+   "label": "Active"
+  },
+  {
+   "fieldname": "column_break_a",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "Public Area",
+   "fieldname": "location_type",
+   "fieldtype": "Select",
+   "label": "Location Type",
+   "options": "Public Area\nGedung / Lantai\nKamar\nUtilitas Umum"
+  },
+  {
+   "fieldname": "public_area",
+   "fieldtype": "Link",
+   "label": "Public Area",
+   "options": "Public Area"
+  },
+  {
+   "fieldname": "building",
+   "fieldtype": "Select",
+   "label": "Building",
+   "options": "\nGedung Timur\nGedung Barat\nSemua Gedung"
+  },
+  {
+   "fieldname": "floor",
+   "fieldtype": "Data",
+   "label": "Floor"
+  },
+  {
+   "fieldname": "sb_cadence",
+   "fieldtype": "Section Break",
+   "label": "Schedule Cadence"
+  },
+  {
+   "default": "30",
+   "fieldname": "frequency_days",
+   "fieldtype": "Int",
+   "in_list_view": 1,
+   "label": "Frequency (Days)",
+   "reqd": 1
+  },
+  {
+   "fieldname": "next_due_date",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "label": "Next Due Date",
+   "reqd": 1
+  },
+  {
+   "fieldname": "column_break_b",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "last_done_date",
+   "fieldtype": "Date",
+   "label": "Last Done Date",
+   "read_only": 1
+  },
+  {
+   "fieldname": "last_done_by",
+   "fieldtype": "Link",
+   "label": "Last Done By",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sb_cost",
+   "fieldtype": "Section Break",
+   "label": "Last Execution Details"
+  },
+  {
+   "default": "0",
+   "fieldname": "last_cost",
+   "fieldtype": "Currency",
+   "label": "Last Cost"
+  },
+  {
+   "fieldname": "last_vendor",
+   "fieldtype": "Data",
+   "label": "Last Vendor"
+  },
+  {
+   "fieldname": "column_break_c",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "checklist_notes",
+   "fieldtype": "Small Text",
+   "label": "Standard Checklist"
+  },
+  {
+   "fieldname": "last_notes",
+   "fieldtype": "Small Text",
+   "label": "Last Notes"
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "links": [],
+ "modified": "2027-01-01 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Kamra",
+ "name": "Maintenance Schedule",
+ "naming_rule": "Expression",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Hotel Admin",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Front Desk",
+   "write": 1
+  },
+  {
+   "create": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Housekeeping",
+   "write": 1
+  },
+  {
+   "create": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Housekeeping Supervisor",
+   "write": 1
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "role": "Finance"
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "role": "Night Auditor"
+  },
+  {
+   "read": 1,
+   "role": "Owner"
+  }
+ ],
+ "row_format": "Dynamic",
+ "sort_field": "next_due_date",
+ "sort_order": "ASC",
+ "states": [],
+ "title_field": "schedule_name",
+ "track_changes": 1
+}

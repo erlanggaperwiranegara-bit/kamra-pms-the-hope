@@ -35,7 +35,19 @@
   "first_response_at",
   "resolution_note",
   "resolved_by",
-  "reopened_count"
+  "reopened_count",
+  "sb_hope_maint",
+  "public_area",
+  "lock_requested",
+  "lock_requested_by",
+  "lock_requested_on",
+  "column_break_hope_maint",
+  "spareparts_used",
+  "repair_cost",
+  "vendor_name",
+  "fo_verified_by",
+  "fo_verified_on",
+  "fo_verification_outcome"
  ],
  "fields": [
   {
@@ -215,6 +227,77 @@
    "fieldtype": "Int",
    "label": "Times Reopened",
    "default": "0",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sb_hope_maint",
+   "fieldtype": "Section Break",
+   "label": "Maintenance & Verification"
+  },
+  {
+   "fieldname": "public_area",
+   "fieldtype": "Link",
+   "label": "Public Area",
+   "options": "Public Area"
+  },
+  {
+   "default": "0",
+   "fieldname": "lock_requested",
+   "fieldtype": "Check",
+   "label": "FO Lock Requested"
+  },
+  {
+   "fieldname": "lock_requested_by",
+   "fieldtype": "Link",
+   "label": "Lock Requested By",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "lock_requested_on",
+   "fieldtype": "Datetime",
+   "label": "Lock Requested On",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_hope_maint",
+   "fieldtype": "Column Break",
+   "label": "Cost & Vendor"
+  },
+  {
+   "fieldname": "spareparts_used",
+   "fieldtype": "Small Text",
+   "label": "Spareparts Used"
+  },
+  {
+   "default": "0",
+   "fieldname": "repair_cost",
+   "fieldtype": "Currency",
+   "label": "Repair Cost"
+  },
+  {
+   "fieldname": "vendor_name",
+   "fieldtype": "Data",
+   "label": "External Vendor"
+  },
+  {
+   "fieldname": "fo_verified_by",
+   "fieldtype": "Link",
+   "label": "FO Verified By",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "fo_verified_on",
+   "fieldtype": "Datetime",
+   "label": "FO Verified On",
+   "read_only": 1
+  },
+  {
+   "fieldname": "fo_verification_outcome",
+   "fieldtype": "Select",
+   "label": "FO Verification Outcome",
+   "options": "\nReady\nDirty\nReopened",
    "read_only": 1
   }
  ],

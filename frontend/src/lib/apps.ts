@@ -81,6 +81,7 @@ import {
   CalendarClock,
   Scale,
   Link2,
+  Wrench,
 } from "lucide-react"
 import { useEffect, useState } from "react"
 
@@ -244,6 +245,9 @@ export const APPS: AppDef[] = [
     description: "Guest requests and ops workflows.",
     roles: ["Front Desk", "Hotel Admin", "System Manager", "Administrator"],
     items: [
+      { to: "/maintenance-hope", label: "Maintenance 78 Kamar & 5 Area", icon: Wrench, featured: true, badge: "ENG",
+        perm: ["Service Ticket", "work_requests"],
+        keywords: ["Maintenance", "Perbaikan", "Teknisi", "Engineering", "Preventive", "Sparepart", "Vendor", "Out of Order", "Hope"] },
       { to: "/tickets", label: "Guest Requests (Tickets)", icon: Ticket, keywords: ["tickets", "service ticket", "complaint", "sla", "request"] },
       { to: "/whatsapp", label: "WhatsApp", icon: MessageCircle },
       { href: "/kamra/status-wall", label: "Status Wall", icon: Tv,
