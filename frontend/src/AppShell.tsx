@@ -818,6 +818,20 @@ export default function AppShell() {
             aria-label="Navigasi Departemen"
             className="flex items-center gap-1.5 overflow-x-auto border-b border-amber-200/80 bg-gradient-to-r from-amber-50/70 via-white to-emerald-50/70 px-4 py-2 print:hidden"
           >
+            {apps.some((a) => a.id === "finance" || a.id === "revenue") && (
+              <button
+                type="button"
+                onClick={() => navigate("/owner-hope", { state: { app: "finance" } })}
+                className={cn(
+                  "inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-bold transition-colors",
+                  location.pathname === "/owner-hope"
+                    ? "bg-amber-600 text-white shadow-sm"
+                    : "border border-amber-300 bg-amber-50 text-amber-950 hover:bg-amber-100",
+                )}
+              >
+                <span>Owner 360°</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={() => navigate("/fo-hope", { state: { app: "front-desk" } })}
@@ -877,6 +891,7 @@ export default function AppShell() {
               if (!firstRoute) return null
               const active =
                 currentApp?.id === app.id &&
+                location.pathname !== "/owner-hope" &&
                 location.pathname !== "/fo-hope" &&
                 location.pathname !== "/finance-hope" &&
                 location.pathname !== "/housekeeping-hope" &&
@@ -900,20 +915,6 @@ export default function AppShell() {
                 </button>
               )
             })}
-            {apps.some((a) => a.id === "finance" || a.id === "revenue") && (
-              <button
-                type="button"
-                onClick={() => navigate("/owner", { state: { app: "finance" } })}
-                className={cn(
-                  "inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors",
-                  location.pathname === "/owner"
-                    ? "bg-brand-600 text-white shadow-sm"
-                    : "border border-emerald-200 bg-emerald-50/80 text-emerald-900 hover:bg-emerald-100",
-                )}
-              >
-                <span>Owner Summary</span>
-              </button>
-            )}
           </nav>
         )}
 

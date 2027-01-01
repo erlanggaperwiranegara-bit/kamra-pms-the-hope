@@ -100,6 +100,7 @@ const HopeFrontOffice = lazy(() => import("./screens/HopeFrontOffice"))
 const HopeFinance = lazy(() => import("./screens/HopeFinance"))
 const HopeHousekeeping = lazy(() => import("./screens/HopeHousekeeping"))
 const HopeMaintenance = lazy(() => import("./screens/HopeMaintenance"))
+const HopeOwner = lazy(() => import("./screens/HopeOwner"))
 const ConfiguredScreen = lazy(() => import("./screens/ConfiguredScreen"))
 const CalendarView = lazy(() =>
   import("./components/CalendarView").then((m) => ({ default: m.CalendarView })),
@@ -150,6 +151,7 @@ const TODAY_ROLES = [
 
 function Home() {
   const { roles } = useAuth()
+  if (roles.includes("Owner")) return <Navigate to="/owner-hope" replace />
   if (roles.some((r) => TODAY_ROLES.includes(r))) return <Today />
   const first = visibleApps(roles)
     .flatMap((a) => a.items)
@@ -239,6 +241,7 @@ export default function App() {
           <Route path="finance-hope" element={<HopeFinance />} />
           <Route path="housekeeping-hope" element={<HopeHousekeeping />} />
           <Route path="maintenance-hope" element={<HopeMaintenance />} />
+          <Route path="owner-hope" element={<HopeOwner />} />
           <Route path="apps" element={<AppLauncher />} />
           <Route path="marketplace" element={<Marketplace />} />
           <Route path="agents" element={<Agents />} />

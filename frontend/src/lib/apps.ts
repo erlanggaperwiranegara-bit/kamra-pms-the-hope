@@ -391,6 +391,10 @@ export const APPS: AppDef[] = [
       "Administrator",
     ],
     items: [
+      { to: "/owner-hope", label: "Owner Executive 360°", icon: LayoutDashboard, featured: true, badge: "OWN",
+        perm: ["Folio", "view_folio"],
+        roles: ["Owner", "Finance", "Night Auditor", "Hotel Admin", "System Manager", "Administrator"],
+        keywords: ["Owner", "Executive", "360", "Okupansi", "Timur", "Barat", "Laporan", "Audit", "Hope"] },
       { to: "/finance-hope", label: "Keuangan & Nota Hope", icon: Receipt, featured: true, badge: "FIN",
         perm: ["Folio", "view_folio"],
         keywords: ["Nota", "A4", "3 Rangkap", "PB1", "Kasir", "OTA", "Rekonsiliasi", "Hope"] },
