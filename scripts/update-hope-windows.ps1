@@ -113,10 +113,10 @@ frappe.init(site="kamra.localhost", sites_path=".")
 frappe.connect()
 try:
     from kamra.front_office_hope import fo_setup_hope_heritage, fo_grant_owner_full_access
-    res = fo_setup_hope_heritage(property="The Hope Heritage", seed_sample_rooms=1)
+    res = fo_setup_hope_heritage()
     own = fo_grant_owner_full_access()
     frappe.db.commit()
-    print("HOPE_SETUP_OK:", res.get("property"), "rooms=", res.get("rooms_total"), "owners_upgraded=", own.get("upgraded"))
+    print("HOPE_SETUP_OK:", res.get("property"), "owners_upgraded=", own.get("upgraded_users"))
 finally:
     frappe.destroy()
 '@
