@@ -384,6 +384,9 @@ export const APPS: AppDef[] = [
       "Administrator",
     ],
     items: [
+      { to: "/finance-hope", label: "Keuangan & Nota Hope", icon: Receipt, featured: true, badge: "FIN",
+        perm: ["Folio", "view_folio"],
+        keywords: ["Nota", "A4", "3 Rangkap", "PB1", "Kasir", "OTA", "Rekonsiliasi", "Hope"] },
       // Cashier
       { to: "/cashier", label: "My Till", icon: Wallet, group: "Cashier" },
       { to: "/cashier/board", label: "All Tills", icon: Landmark, group: "Cashier" },

@@ -767,6 +767,8 @@ MODULES: tuple[Module, ...] = (
 				       "AI agents can ask, never approve."),
 				S("allowance_approval_above", "Only allowances above", "number", 0, min=0,
 				  hint="Smaller allowances post straight away. 0 means every allowance needs approval."),
+				S("strict_finance_approval", "Require Finance or Owner (Hotel Admin) for voids and refunds", "check", 0,
+				  hint="On: voiding a folio charge or issuing a refund requires Finance or Hotel Admin with a mandatory reason."),
 			)),
 			Section("fx", "Exchange rates",
 			        "A guest paying in foreign money needs today's rate: typed in on the Currency Desk, "

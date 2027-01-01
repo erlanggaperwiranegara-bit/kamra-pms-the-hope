@@ -830,11 +830,28 @@ export default function AppShell() {
             >
               <span>FO The Hope</span>
             </button>
+            {apps.some((a) => a.id === "finance") && (
+              <button
+                type="button"
+                onClick={() => navigate("/finance-hope", { state: { app: "finance" } })}
+                className={cn(
+                  "inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors",
+                  location.pathname === "/finance-hope"
+                    ? "bg-brand-600 text-white shadow-sm"
+                    : "border border-emerald-200 bg-white text-zinc-700 hover:bg-emerald-50",
+                )}
+              >
+                <span>Keuangan &amp; Nota</span>
+              </button>
+            )}
             {apps.map((app) => {
               const firstRoute = app.items.find((i) => i.to)?.to
               if (!firstRoute) return null
               const active =
-                currentApp?.id === app.id && location.pathname !== "/fo-hope" && location.pathname !== "/owner"
+                currentApp?.id === app.id &&
+                location.pathname !== "/fo-hope" &&
+                location.pathname !== "/finance-hope" &&
+                location.pathname !== "/owner"
               const Icon = app.icon
               return (
                 <button

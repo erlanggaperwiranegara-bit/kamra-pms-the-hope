@@ -651,7 +651,7 @@ export default function HopeFrontOffice() {
               <strong>Siap diaktifkan untuk The Hope Heritage!</strong> Klik tombol di
               samping untuk mengisi <strong>78 kamar contoh</strong> (Timur 38 &amp; Barat
               40, Lantai 1–3, Pool/Garden), <strong>5 Area Umum</strong>, tarif contoh IDR
-              + pajak 21%++, dan aturan FO yang sudah disepakati.
+              + PB1 10%, dan aturan FO yang sudah disepakati.
             </div>
             <Button
               onClick={handleBootstrap}
@@ -1982,7 +1982,7 @@ export default function HopeFrontOffice() {
                   {selectedRoom.room_view || "-"} · {selectedRoom.room_type_name}
                 </p>
                 <p className="mt-0.5 text-xs font-semibold text-brand-700">
-                  Tarif dasar: {formatIdr(selectedRoom.base_price)} / malam (+21%++ SC &amp; PB1)
+                  Tarif dasar: {formatIdr(selectedRoom.base_price)} / malam (+10% PB1 Pajak Hotel)
                 </p>
               </div>
               <button

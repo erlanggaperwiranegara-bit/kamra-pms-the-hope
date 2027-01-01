@@ -1032,17 +1032,17 @@ def fo_setup_hope_heritage(property: str | None = None):
 					"short_code": "THH",
 				}).insert(ignore_permissions=True)
 
-	# 1. Configure Property for Indonesia 5-Star defaults + 21%++ (Service Charge 10% + PB1 10%)
+	# 1. Configure Property for Indonesia 5-Star defaults + Flat 10% PB1 (no separate Service Charge)
 	prop_updates = {
 		"country": "Indonesia",
 		"currency": "IDR",
 		"timezone": "Asia/Jakarta",
 		"checkin_time": "14:00:00",
 		"checkout_time": "12:00:00",
-		"room_levy_label": "Service Charge",
-		"room_levy_percent": 10,
+		"room_levy_label": "",
+		"room_levy_percent": 0,
 		"room_levy_basis": "Percent of room rate",
-		"room_levy_taxable": 1,
+		"room_levy_taxable": 0,
 		"star_category": "5 Star",
 		"booking_engine_enabled": 1,
 	}
@@ -1052,7 +1052,10 @@ def fo_setup_hope_heritage(property: str | None = None):
 	prop_doc.save(ignore_permissions=True)
 	prop_name = prop_doc.name
 
-	# 2. FO Policy settings (user-approved rules: HOLD 24h manual, Lunas at CI, FO-only Ready)
+	# 2. FO + Finance Policy settings:
+	# - HOLD 24h manual (no auto-cancel), Lunas 100%/OTA Prepaid at check-in, FO-only Ready
+	# - Direct payment without mandatory shift till (use_cashier_tills=0)
+	# - Void, manual discount (allowance), and refund require Finance or Owner (Hotel Admin)
 	from kamra.settings import write_kv
 	for key, val in (
 		("desk_hold_hours", 24),
@@ -1060,6 +1063,10 @@ def fo_setup_hope_heritage(property: str | None = None):
 		("require_fo_verified_ready_at_checkin", 1),
 		("require_full_payment_at_checkin", 1),
 		("fo_verification_required", 1),
+		("use_cashier_tills", 0),
+		("allowance_approval", "Off"),
+		("allowance_approval_above", 0),
+		("strict_finance_approval", 1),
 	):
 		write_kv(prop_name, key, val)
 	clear_cache(prop_name)

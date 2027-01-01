@@ -2696,6 +2696,17 @@ def refund_folio_payment(folio: str, amount: float | None = None,
 		mode = mode or ("Cash" if pay.mode == "Foreign Cash" else pay.mode)
 	if amount in (None, "") or not mode:
 		frappe.throw(_("Give the amount and the mode to refund."))
+	from kamra.authz import is_supervisor
+	from kamra.settings import get_setting
+	prop_for_guard = frappe.db.get_value("Folio", folio, "property")
+	if cint(get_setting(prop_for_guard, "strict_finance_approval", 0)):
+		if not is_supervisor():
+			frappe.throw(
+				_("Refund hanya dapat dilakukan oleh Finance atau Owner (Hotel Admin)."),
+				frappe.PermissionError,
+			)
+		if not (reason or "").strip() and not (reason_code or "").strip():
+			frappe.throw(_("Alasan refund wajib diisi."))
 	return _refund_folio_payment(folio, amount, mode, reason, pin=pin,
 	                             reason_code=reason_code,
 	                             supervisor_pin=supervisor_pin,
@@ -3175,6 +3186,13 @@ def void_folio_charge(folio: str, charge_row: str, reason: str = "",
 	actions for humans; agents are accountable through the action log."""
 	_pin_guard(folio, pin)
 	prop = frappe.db.get_value("Folio", folio, "property")
+	from kamra.authz import is_supervisor
+	from kamra.settings import get_setting
+	if cint(get_setting(prop, "strict_finance_approval", 0)) and not is_supervisor():
+		frappe.throw(
+			_("Pembatalan tagihan (Void) hanya dapat disetujui oleh Finance atau Owner (Hotel Admin)."),
+			frappe.PermissionError,
+		)
 	from kamra.ledger import require_reason
 	reason_text = require_reason(
 		"Void", reason_code, reason or "",
@@ -4143,6 +4161,13 @@ def post_allowance(folio: str, amount: float, reason: str = "",
 	if doc.status == "Closed":
 		frappe.throw(_("This folio is settled - pass the allowance on the "
 		               "guest's open folio, or cancel the invoice first."))
+	from kamra.authz import is_supervisor
+	from kamra.settings import get_setting
+	if cint(get_setting(doc.property, "strict_finance_approval", 0)) and not is_supervisor():
+		frappe.throw(
+			_("Diskon manual hanya dapat disetujui oleh Finance atau Owner (Hotel Admin)."),
+			frappe.PermissionError,
+		)
 	amount = round(abs(flt(amount)), calc_digits(doc.property))
 	if not amount:
 		frappe.throw(_("Allowance amount is required."))
