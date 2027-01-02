@@ -31,7 +31,8 @@
   "created_by_user",
   "is_voided",
   "voided_by",
-  "void_reason"
+  "void_reason",
+  "invoice_no"
  ],
  "fields": [
   {
@@ -202,6 +203,11 @@
    "fieldname": "void_reason",
    "fieldtype": "Small Text",
    "label": "Void Reason"
+  },
+  {
+   "fieldname": "invoice_no",
+   "fieldtype": "Data",
+   "label": "Payment Invoice No"
   }
  ],
  "grid_page_length": 50,

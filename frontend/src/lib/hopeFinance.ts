@@ -144,12 +144,23 @@ export interface HopeNotaLine {
 
 export interface HopeNotaPayment {
   row: string
+  invoice_no?: string
   posting_date: string
   mode: string
   payment_kind: string
   reference: string
   amount: number
   is_refund: boolean
+}
+
+export interface HopeNotaRegistration {
+  id_type: string
+  id_number: string
+  terms_accepted: boolean
+  terms_accepted_on: string
+  signature: string
+  signature_source: string
+  group_rooms: string[]
 }
 
 export interface HopeNotaData {
@@ -199,6 +210,7 @@ export interface HopeNotaData {
     paid_total: number
     remaining: number
   }
+  registration?: HopeNotaRegistration
   ply_legend: { ply: number; color: string; recipient: string }[]
 }
 

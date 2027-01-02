@@ -63,6 +63,8 @@ import HopeNotaPrint from "../components/HopeNotaPrint"
 import HopePayModal from "../components/HopePayModal"
 import HopeShiftModal from "../components/HopeShiftModal"
 import SupervisorPinModal from "../components/SupervisorPinModal"
+import HopeCheckInGateDrawer from "../components/HopeCheckInGateDrawer"
+import type { GateLightColor, GatePanelKey } from "../lib/hopeCheckInGate"
 import { serverError } from "../lib/resource"
 import { fmtAmount } from "../lib/money"
 import { cn } from "../lib/utils"
@@ -245,6 +247,7 @@ export default function HopeFrontOffice() {
 
   // Native Kamra operational dialogs (single write path!)
   const [checkingIn, setCheckingIn] = useState<string | null>(null)
+  const [gateTarget, setGateTarget] = useState<{ res: string; panel?: GatePanelKey } | null>(null)
   const [checkingOut, setCheckingOut] = useState<string | null>(null)
   const [moving, setMoving] = useState<{ res: string; number: string } | null>(null)
 
@@ -1038,6 +1041,27 @@ export default function HopeFrontOffice() {
                       const roomReady = a.room_physical_status === "READY"
                       const paidReady =
                         a.ota_prepaid || a.payment_status === "LUNAS" || Boolean(a.company)
+                      const lights = a.gate_lights
+                      const moneyColor: GateLightColor =
+                        lights?.money ??
+                        (paidReady ? "green" : a.payment_status === "DP" ? "yellow" : "red")
+                      const roomColor: GateLightColor = lights?.room ?? (roomReady ? "green" : "red")
+                      const guestColor: GateLightColor = lights?.guest ?? "red"
+                      const allGreen = lights
+                        ? lights.all_green
+                        : moneyColor === "green" && roomColor === "green" && guestColor === "green"
+                      const lampCls = (c: GateLightColor) =>
+                        c === "green"
+                          ? "border-emerald-300 bg-emerald-50 text-emerald-900"
+                          : c === "yellow"
+                            ? "border-amber-300 bg-amber-50 text-amber-900"
+                            : "border-rose-300 bg-rose-50 text-rose-900"
+                      const dotCls = (c: GateLightColor) =>
+                        c === "green"
+                          ? "bg-emerald-500"
+                          : c === "yellow"
+                            ? "bg-amber-400"
+                            : "bg-rose-500"
                       return (
                         <div
                           key={a.name}
@@ -1069,14 +1093,29 @@ export default function HopeFrontOffice() {
                                   </span>
                                 )}
                               </p>
-                              {(!roomReady || !paidReady) && (
-                                <p className="mt-1 text-xs font-medium text-amber-800">
-                                  {!roomReady &&
-                                    `• Status kamar masih ${a.room_physical_status}. `}
-                                  {!paidReady &&
-                                    "• Wajib lunas 100% sebelum kartu kunci diserahkan."}
-                                </p>
-                              )}
+                              {/* Gerbang 3 Lampu Hijau (klik langsung ke panel terkait) */}
+                              <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                                {(
+                                  [
+                                    ["money", "Uang", moneyColor],
+                                    ["room", "Kamar", roomColor],
+                                    ["guest", "Tamu", guestColor],
+                                  ] as [GatePanelKey, string, GateLightColor][]
+                                ).map(([panel, label, color]) => (
+                                  <button
+                                    key={panel}
+                                    type="button"
+                                    onClick={() => setGateTarget({ res: a.name, panel })}
+                                    className={cn(
+                                      "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold transition hover:brightness-95",
+                                      lampCls(color),
+                                    )}
+                                  >
+                                    <span className={cn("size-2 rounded-full", dotCls(color))} />
+                                    {label}
+                                  </button>
+                                ))}
+                              </div>
                             </div>
                             <div className="flex flex-wrap gap-1.5">
                               {!paidReady && (
@@ -1096,42 +1135,22 @@ export default function HopeFrontOffice() {
                               >
                                 Nota / WA
                               </Button>
-                              {paidReady && roomReady ? (
-                                <Button
-                                  onClick={() => setCheckingIn(a.name)}
-                                  className="h-8 bg-brand-600 text-xs text-white hover:bg-brand-700"
-                                >
-                                  <LogIn className="size-3.5" />
-                                  Check-In
-                                </Button>
-                              ) : (
-                                <>
-                                  <Button
-                                    onClick={() => (!paidReady ? setPayTarget(a) : setCheckingIn(a.name))}
-                                    className="h-8 bg-amber-600 text-xs text-white hover:bg-amber-700"
-                                  >
-                                    <LogIn className="size-3.5" />
-                                    {!paidReady ? "Bayar & Check-In" : "Ganti Kamar READY"}
-                                  </Button>
-                                  <Button
-                                    variant="outline"
-                                    onClick={() => {
-                                      setPinErr(null)
-                                      setPinTask({
-                                        title: `Override Check-In — ${a.guest_name}`,
-                                        description: `Izinkan Check-In meskipun ${!paidReady ? `sisa tagihan ${formatIdr(a.remaining)}` : `kamar ${a.room_physical_status}`}. Wajib PIN Supervisor & alasan audit.`,
-                                        actionType: "override_checkin",
-                                        targetDoctype: "Reservation",
-                                        targetName: a.name,
-                                        onAfter: () => setCheckingIn(a.name),
-                                      })
-                                    }}
-                                    className="h-8 border-amber-300 bg-white text-xs text-amber-900"
-                                  >
-                                    Override PIN
-                                  </Button>
-                                </>
-                              )}
+                              <Button
+                                onClick={() => setGateTarget({ res: a.name })}
+                                className={cn(
+                                  "h-8 text-xs text-white",
+                                  allGreen
+                                    ? "bg-emerald-600 hover:bg-emerald-700"
+                                    : "bg-brand-600 hover:bg-brand-700",
+                                )}
+                              >
+                                <LogIn className="size-3.5" />
+                                {allGreen
+                                  ? "Check-In"
+                                  : !paidReady
+                                    ? "Bayar & Check-In"
+                                    : "Proses Check-In"}
+                              </Button>
                             </div>
                           </div>
                         </div>
@@ -2364,11 +2383,11 @@ export default function HopeFrontOffice() {
                   </p>
                   <div className="mt-3 flex flex-wrap gap-2">
                     <Button
-                      onClick={() => setCheckingIn(selectedRoom.arrival!.name)}
+                      onClick={() => setGateTarget({ res: selectedRoom.arrival!.name })}
                       className="bg-brand-600 text-xs text-white hover:bg-brand-700"
                     >
                       <LogIn className="size-3.5" />
-                      Guided Check-In
+                      Check-In (3 Lampu)
                     </Button>
                     {selectedRoom.arrival.folio && (
                       <Button
@@ -2832,6 +2851,24 @@ export default function HopeFrontOffice() {
       )}
 
       {/* NATIVE KAMRA GUIDED DIALOGS (SINGLE WRITE PATH) */}
+      {gateTarget && (
+        <HopeCheckInGateDrawer
+          reservation={gateTarget.res}
+          initialPanel={gateTarget.panel}
+          bankAccounts={shiftInfo?.bank_accounts || []}
+          supervisors={shiftInfo?.supervisors || []}
+          hasActiveShift={Boolean(shiftInfo?.active_shift)}
+          onClose={() => setGateTarget(null)}
+          onCompleted={(msg) => {
+            flash(msg)
+            void load()
+          }}
+          onOpenNota={(folio, resId, hideOta) => {
+            setGateTarget(null)
+            void openNota(folio, resId, Boolean(hideOta))
+          }}
+        />
+      )}
       {checkingIn && (
         <CheckInDialog
           reservation={checkingIn}

@@ -154,7 +154,10 @@
   "breakfast_included",
   "no_phone_flag",
   "ota_commission_pct",
-  "hold_created_by"
+  "hold_created_by",
+  "terms_accepted",
+  "terms_accepted_on",
+  "signature_source"
  ],
  "fields": [
   {
@@ -1100,6 +1103,22 @@
    "fieldtype": "Link",
    "options": "User",
    "label": "HOLD Created By"
+  },
+  {
+   "fieldname": "terms_accepted",
+   "fieldtype": "Check",
+   "label": "Terms Accepted"
+  },
+  {
+   "fieldname": "terms_accepted_on",
+   "fieldtype": "Datetime",
+   "label": "Terms Accepted On"
+  },
+  {
+   "fieldname": "signature_source",
+   "fieldtype": "Select",
+   "options": "\nDesk Canvas\nQR Mobile",
+   "label": "Signature Source"
   }
  ],
  "grid_page_length": 50,

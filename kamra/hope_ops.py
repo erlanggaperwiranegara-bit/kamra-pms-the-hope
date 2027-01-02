@@ -449,7 +449,10 @@ def hope_receive_payment(
 		card_last4=(card_last4 or "").strip() or None,
 	)
 
-	# Enrich the newly inserted Folio Payment row with Hope audit/shift/cash details
+	# Enrich the newly inserted Folio Payment row with Hope audit/shift/cash/invoice_no details
+	from frappe.model.naming import make_autoname
+	year = str(now_datetime())[:4]
+	pay_invoice_no = make_autoname(f"INV-{year}-.#####")
 	new_fp = frappe.db.get_value(
 		"Folio Payment",
 		{"parent": folio, "parenttype": "Folio"},
@@ -458,6 +461,7 @@ def hope_receive_payment(
 	)
 	if new_fp:
 		frappe.db.set_value("Folio Payment", new_fp, {
+			"invoice_no": pay_invoice_no,
 			"cash_received": cash_rec,
 			"change_given": change_given,
 			"target_account": (target_account or "").strip(),
@@ -497,6 +501,7 @@ def hope_receive_payment(
 		"ok": True,
 		"folio": folio,
 		"payment_row": new_fp,
+		"invoice_no": pay_invoice_no,
 		"amount": amt,
 		"change_given": change_given,
 		"shift_session": shift_session,

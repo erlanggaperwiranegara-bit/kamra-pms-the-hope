@@ -25,7 +25,16 @@ function esc(s: unknown): string {
     .replaceAll('"', "&quot;")
 }
 
+function safeSig(sig?: string): string {
+  return sig && /^data:image\/(png|jpeg|jpg|webp);base64,/i.test(sig) ? sig : ""
+}
+
 function buildThermalHtml(nota: HopeNotaData, widthMm: 58 | 80): string {
+  const reg = nota.registration
+  const roomDisplay =
+    reg?.group_rooms && reg.group_rooms.length > 1
+      ? reg.group_rooms.join(", ")
+      : nota.stay.room_number
   const lines = nota.lines
     .map(
       (l) => `
@@ -35,7 +44,7 @@ function buildThermalHtml(nota: HopeNotaData, widthMm: 58 | 80): string {
   const pays = nota.payments
     .map(
       (p) => `
-      <div class="row"><span>${esc(p.mode)}${p.is_refund ? " (REFUND)" : ""}</span><span class="num">${rp(p.amount)}</span></div>`,
+      <div class="row"><span>${esc(p.mode)}${p.invoice_no ? ` (${esc(p.invoice_no)})` : ""}${p.is_refund ? " (REFUND)" : ""}</span><span class="num">${rp(p.amount)}</span></div>`,
     )
     .join("")
   return `<!DOCTYPE html>
@@ -57,7 +66,7 @@ function buildThermalHtml(nota: HopeNotaData, widthMm: 58 | 80): string {
   <div>FO  : ${esc(nota.document.operator_name)}</div>
   <div class="hr"></div>
   <div>Tamu : ${esc(nota.stay.guest_name)}</div>
-  <div>Kamar: ${esc(nota.stay.room_number)} (${esc(nota.stay.room_type_name)})</div>
+  <div>Kamar: ${esc(roomDisplay)} (${esc(nota.stay.room_type_name)})</div>
   <div>Stay : ${esc(nota.stay.check_in_date)} s/d ${esc(nota.stay.check_out_date)} (${nota.stay.nights} mlm)</div>
   <div class="hr"></div>
   ${lines || `<div>Tarif kamar (OTA Prepaid)</div>`}
@@ -79,6 +88,12 @@ function buildPrintHtml(nota: HopeNotaData, format: NotaFormat): string {
   if (format === "thermal58") return buildThermalHtml(nota, 58)
   if (format === "thermal80") return buildThermalHtml(nota, 80)
   const is3Ply = format === "3ply"
+  const reg = nota.registration
+  const sigSrc = safeSig(reg?.signature)
+  const roomDisplay =
+    reg?.group_rooms && reg.group_rooms.length > 1
+      ? reg.group_rooms.join(", ")
+      : nota.stay.room_number
   const rowsHtml = nota.lines.length
     ? nota.lines
         .map(
@@ -107,7 +122,7 @@ function buildPrintHtml(nota: HopeNotaData, format: NotaFormat): string {
           <tr>
             <td>${esc(p.posting_date)}</td>
             <td>${esc(p.mode)}${p.is_refund ? " (REFUND)" : ""}</td>
-            <td>${esc(p.reference || p.payment_kind)}</td>
+            <td>${p.invoice_no ? `<strong>${esc(p.invoice_no)}</strong> · ` : ""}${esc(p.reference || p.payment_kind)}</td>
             <td class="num bold">${rp(p.amount)}</td>
           </tr>`,
         )
@@ -117,6 +132,16 @@ function buildPrintHtml(nota: HopeNotaData, format: NotaFormat): string {
           ? `Dibayar di muka via ${esc(nota.stay.channel)} (${esc(nota.stay.ota_ref || "OTA Prepaid")})`
           : "Belum ada pembayaran tercatat."
       }</td></tr>`
+
+  const regCardHtml =
+    reg && (reg.id_number || reg.terms_accepted || sigSrc)
+      ? `<div style="margin-top:12px;border:1px ${is3Ply ? "dashed #000" : "solid #d4d4d8"};border-radius:${is3Ply ? "0" : "8px"};padding:8px 10px;font-size:${is3Ply ? "10px" : "11px"};">
+          <div style="font-weight:700;text-transform:uppercase;margin-bottom:4px;">Kartu Registrasi Tamu</div>
+          <div>Identitas: <strong>${esc(reg.id_type || "-")}</strong> · No. <strong>${esc(reg.id_number || "-")}</strong></div>
+          <div>Syarat &amp; Ketentuan (CI 14:00 / CO 12:00, bebas rokok &amp; tanggung jawab fasilitas): <strong>${reg.terms_accepted ? "Disetujui" : "Belum dicentang"}</strong>${reg.terms_accepted_on ? ` (${esc(reg.terms_accepted_on)})` : ""}</div>
+          ${reg.signature_source ? `<div>Sumber TTD: ${esc(reg.signature_source)}</div>` : ""}
+        </div>`
+      : ""
 
   const plyLegend = nota.ply_legend
     .map((p) => `Rangkap ${p.ply} (${esc(p.color)}): ${esc(p.recipient)}`)
@@ -147,7 +172,8 @@ function buildPrintHtml(nota: HopeNotaData, format: NotaFormat): string {
       .totals-row.grand { border-top: 1px solid #000; padding-top: 3px; font-weight: 700; font-size: 12px; }
       .stamp { display: inline-block; border: 2px solid #000; padding: 2px 8px; font-weight: 700; letter-spacing: 1px; margin-top: 4px; }
       .sigs { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 12px; text-align: center; font-size: 10.5px; }
-      .sig-line { margin-top: 28px; border-top: 1px solid #000; padding-top: 2px; }
+      .sig-space { height: 42px; display: flex; align-items: flex-end; justify-content: center; }
+      .sig-line { margin-top: 4px; border-top: 1px solid #000; padding-top: 2px; }
       .ply-bar { margin-top: 8px; border-top: 1px dashed #000; padding-top: 4px; font-size: 9.5px; text-align: center; font-weight: 700; }
     `
     : `
@@ -173,8 +199,9 @@ function buildPrintHtml(nota: HopeNotaData, format: NotaFormat): string {
       .totals-row { display: flex; justify-content: space-between; margin: 4px 0; }
       .totals-row.grand { border-top: 1px solid #18181b; padding-top: 6px; margin-top: 6px; font-weight: 700; font-size: 14px; }
       .stamp { display: inline-block; border: 2px solid #0f6b54; color: #0f6b54; padding: 3px 12px; border-radius: 6px; font-weight: 700; letter-spacing: 1px; margin-top: 6px; }
-      .sigs { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-top: 32px; text-align: center; }
-      .sig-line { margin-top: 48px; border-top: 1px solid #71717a; padding-top: 4px; }
+      .sigs { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-top: 24px; text-align: center; }
+      .sig-space { height: 58px; display: flex; align-items: flex-end; justify-content: center; }
+      .sig-line { margin-top: 4px; border-top: 1px solid #71717a; padding-top: 4px; }
       .ply-bar { margin-top: 16px; border-top: 1px solid #e4e4e7; padding-top: 8px; font-size: 10.5px; color: #52525b; text-align: center; }
     `
 
@@ -215,7 +242,7 @@ function buildPrintHtml(nota: HopeNotaData, format: NotaFormat): string {
         <div>Kanal: <strong>${esc(nota.stay.channel)}</strong>${nota.stay.ota_ref ? ` (${esc(nota.stay.ota_ref)})` : ""}</div>
       </div>
       <div>
-        <div>Kamar: <strong>${esc(nota.stay.room_number)}</strong>${nota.stay.room_type_name ? ` — ${esc(nota.stay.room_type_name)}` : ""}</div>
+        <div>Kamar: <strong>${esc(roomDisplay)}</strong>${nota.stay.room_type_name ? ` — ${esc(nota.stay.room_type_name)}` : ""}</div>
         <div>Check-In / Out: <strong>${esc(nota.stay.check_in_date)} → ${esc(nota.stay.check_out_date)}</strong> (${nota.stay.nights} mlm)</div>
         <div>Petugas FO/Kasir: <strong>${esc(nota.document.operator_name)}</strong></div>
       </div>
@@ -245,7 +272,7 @@ function buildPrintHtml(nota: HopeNotaData, format: NotaFormat): string {
             <tr>
               <th>Tanggal</th>
               <th>Metode</th>
-              <th>Referensi</th>
+              <th>No. Nota / Referensi</th>
               <th class="num">Nominal</th>
             </tr>
           </thead>
@@ -261,13 +288,17 @@ function buildPrintHtml(nota: HopeNotaData, format: NotaFormat): string {
       </div>
     </div>
 
+    ${regCardHtml}
+
     <div class="sigs">
       <div>
         <div>Tamu / Guest</div>
+        <div class="sig-space">${sigSrc ? `<img src="${sigSrc}" alt="TTD Tamu" style="max-height:54px;max-width:190px;object-fit:contain;" />` : ""}</div>
         <div class="sig-line">${esc(nota.stay.guest_name)}</div>
       </div>
       <div>
         <div>Front Office / Kasir</div>
+        <div class="sig-space"></div>
         <div class="sig-line">${esc(nota.document.operator_name)}</div>
       </div>
     </div>
@@ -517,7 +548,12 @@ export default function HopeNotaPrint(props: {
               </div>
               <div className="space-y-0.5">
                 <p>
-                  Kamar: <strong>{nota.stay.room_number}</strong>{" "}
+                  Kamar:{" "}
+                  <strong>
+                    {nota.registration?.group_rooms && nota.registration.group_rooms.length > 1
+                      ? nota.registration.group_rooms.join(", ")
+                      : nota.stay.room_number}
+                  </strong>{" "}
                   {nota.stay.room_type_name ? `— ${nota.stay.room_type_name}` : ""}
                 </p>
                 <p>
@@ -601,7 +637,7 @@ export default function HopeNotaPrint(props: {
                     >
                       <th className="px-2 py-1 text-start">Tgl</th>
                       <th className="px-2 py-1 text-start">Metode</th>
-                      <th className="px-2 py-1 text-start">Referensi</th>
+                      <th className="px-2 py-1 text-start">No. Nota / Referensi</th>
                       <th className="px-2 py-1 text-end">Nominal</th>
                     </tr>
                   </thead>
@@ -622,7 +658,10 @@ export default function HopeNotaPrint(props: {
                             {p.mode}
                             {p.is_refund ? " (REFUND)" : ""}
                           </td>
-                          <td className="px-2 py-1">{p.reference || p.payment_kind}</td>
+                          <td className="px-2 py-1">
+                            {p.invoice_no ? <strong>{p.invoice_no} · </strong> : null}
+                            {p.reference || p.payment_kind}
+                          </td>
                           <td className="px-2 py-1 text-end font-bold tabular-nums">
                             {rp(p.amount)}
                           </td>
@@ -664,17 +703,60 @@ export default function HopeNotaPrint(props: {
               </div>
             </div>
 
+            {/* Guest Registration Card */}
+            {nota.registration &&
+              (nota.registration.id_number ||
+                nota.registration.terms_accepted ||
+                safeSig(nota.registration.signature)) && (
+                <div
+                  className={cn(
+                    "mt-4 space-y-0.5 p-3 text-xs",
+                    format === "3ply"
+                      ? "border border-dashed border-black"
+                      : "rounded-xl border border-zinc-200 bg-zinc-50/70",
+                  )}
+                >
+                  <p className="font-bold uppercase">Kartu Registrasi Tamu</p>
+                  <p>
+                    Identitas: <strong>{nota.registration.id_type || "-"}</strong> · No.{" "}
+                    <strong>{nota.registration.id_number || "-"}</strong>
+                  </p>
+                  <p>
+                    Syarat &amp; Ketentuan (CI 14:00 / CO 12:00, bebas rokok &amp; tanggung jawab fasilitas):{" "}
+                    <strong>
+                      {nota.registration.terms_accepted ? "Disetujui" : "Belum dicentang"}
+                    </strong>
+                    {nota.registration.terms_accepted_on
+                      ? ` (${nota.registration.terms_accepted_on})`
+                      : ""}
+                  </p>
+                  {nota.registration.signature_source && (
+                    <p>Sumber TTD: {nota.registration.signature_source}</p>
+                  )}
+                </div>
+              )}
+
             {/* Signature Lines */}
-            <div className="mt-8 grid grid-cols-2 gap-8 text-center text-xs">
+            <div className="mt-6 grid grid-cols-2 gap-8 text-center text-xs">
               <div>
                 <p>Tamu / Guest</p>
-                <p className="mt-10 border-t border-zinc-500 pt-1 font-semibold">
+                <div className="flex h-14 items-end justify-center">
+                  {safeSig(nota.registration?.signature) && (
+                    <img
+                      src={safeSig(nota.registration?.signature)}
+                      alt="TTD Tamu"
+                      className="max-h-12 max-w-[180px] object-contain"
+                    />
+                  )}
+                </div>
+                <p className="mt-1 border-t border-zinc-500 pt-1 font-semibold">
                   {nota.stay.guest_name}
                 </p>
               </div>
               <div>
                 <p>Front Office / Kasir</p>
-                <p className="mt-10 border-t border-zinc-500 pt-1 font-semibold">
+                <div className="h-14" />
+                <p className="mt-1 border-t border-zinc-500 pt-1 font-semibold">
                   {nota.document.operator_name}
                 </p>
               </div>

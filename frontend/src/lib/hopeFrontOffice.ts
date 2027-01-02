@@ -50,6 +50,7 @@ export interface HopeReservationSummary {
   seconds_left?: number | null
   is_overdue?: boolean
   is_expiring_soon?: boolean
+  gate_lights?: import("./hopeCheckInGate").GateLights
 }
 
 export interface HopeRoomCard {

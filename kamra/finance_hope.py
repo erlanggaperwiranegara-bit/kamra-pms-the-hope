@@ -647,6 +647,27 @@ def finance_nota_data(folio: str | None = None, reservation: str | None = None, 
 			{"ply": 2, "color": "Merah / Pink", "recipient": "Front Office / Kasir"},
 			{"ply": 3, "color": "Kuning", "recipient": "Accounting / Arsip"},
 		],
+		"registration": {
+			"id_type": (getattr(res_doc, "id_type", "") or "") if res_doc else "",
+			"id_number": (getattr(res_doc, "id_number", "") or "") if res_doc else "",
+			"terms_accepted": bool(cint(getattr(res_doc, "terms_accepted", 0) or 0)) if res_doc else False,
+			"terms_accepted_on": str(getattr(res_doc, "terms_accepted_on", "") or "")[:16] if res_doc else "",
+			"signature": (getattr(res_doc, "precheckin_signature", "") or "") if res_doc else "",
+			"signature_source": (getattr(res_doc, "signature_source", "") or "") if res_doc else "",
+			"group_rooms": (
+				[
+					frappe.db.get_value("Room", rn, "room_number") or rn
+					for rn in frappe.get_all(
+						"Reservation",
+						filters={"group_booking": res_doc.group_booking, "status": ("!=", "Cancelled")},
+						pluck="room",
+					)
+					if rn
+				]
+				if (res_doc and getattr(res_doc, "group_booking", None))
+				else ([room_info.get("room_number")] if room_info.get("room_number") else [])
+			),
+		},
 	}
 
 

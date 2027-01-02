@@ -598,11 +598,33 @@ def fo_command_center(property: str, month: str | None = None):
 	departures_today = [_enrich_res(r) for r in active_stays if getdate(r["check_out_date"]) <= today]
 	arrivals_enriched = []
 	room_phys_map = {c["name"]: c["physical_status"] for c in room_cards}
+	from kamra.checkin_gate_hope import compute_gate_lights
 	room_pending_map = {c["name"]: c["pending_verification"] for c in room_cards}
 	for r in arrivals_today:
 		er = _enrich_res(r)
-		er["room_physical_status"] = room_phys_map.get(r.get("room"), "UNASSIGNED")
+		phys = room_phys_map.get(r.get("room"), "UNASSIGNED")
+		er["room_physical_status"] = phys
 		er["room_pending_verification"] = bool(room_pending_map.get(r.get("room")))
+		g_phone = er.get("guest_phone") or ""
+		g_digits = "".join(ch for ch in g_phone if ch.isdigit())
+		has_id = bool(r.get("id_type") and (r.get("id_number") or "").strip())
+		no_hp = bool(cint(frappe.db.get_value("Reservation", r["name"], "no_phone_flag") or 0))
+		terms_ok = bool(cint(frappe.db.get_value("Reservation", r["name"], "terms_accepted") or 0))
+		has_sig = bool(frappe.db.get_value("Reservation", r["name"], "precheckin_signature"))
+		er["gate_lights"] = compute_gate_lights(
+			total=flt(er.get("total") or 0),
+			paid=flt(er.get("paid") or 0),
+			remaining=flt(er.get("remaining") or 0),
+			ota_prepaid=bool(er.get("ota_prepaid")),
+			rooms_required=1,
+			rooms_ready_assigned=1 if phys == "READY" else 0,
+			rooms_assigned=1 if r.get("room") else 0,
+			has_id=has_id,
+			has_phone_or_flag=no_hp or len(g_digits) >= 9,
+			terms_accepted=terms_ok,
+			has_signature=has_sig,
+			mode="walk_in" if (r.get("source") or "").lower() == "walk-in" else "single",
+		)
 		arrivals_enriched.append(er)
 
 	# Recent immutable status logs

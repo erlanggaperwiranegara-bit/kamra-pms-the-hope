@@ -12,6 +12,7 @@ import { useNavigate, useOutletContext } from "react-router-dom"
 import { Box, Check, ExternalLink, Layers, Printer, RefreshCw, Wind } from "lucide-react"
 
 import type { ShellContext } from "../AppShell"
+import HopeFloor2D, { FLOOR2D_STATUS_STYLE } from "../components/HopeFloor2D"
 import HopeFloorplan3D from "../components/HopeFloorplan3D"
 import { Button } from "../components/ui/button"
 import { Card } from "../components/ui/card"
@@ -20,8 +21,6 @@ import {
   updateFloorplanSlot,
   type FloorCode,
   type FloorplanData,
-  type FloorplanExtra,
-  type FloorplanSlot,
 } from "../lib/hopeFloorplan"
 import { serverError } from "../lib/resource"
 
@@ -31,14 +30,7 @@ const IDR = new Intl.NumberFormat("id-ID", {
   maximumFractionDigits: 0,
 })
 
-const STATUS_STYLE: Record<string, { fill: string; stroke: string; text: string; badge: string; label: string }> = {
-  Ready: { fill: "#d1fae5", stroke: "#059669", text: "#064e3b", badge: "bg-emerald-100 text-emerald-800 border-emerald-300", label: "Ready" },
-  Occupied: { fill: "#ffe4e6", stroke: "#e11d48", text: "#881337", badge: "bg-rose-100 text-rose-800 border-rose-300", label: "Terisi" },
-  Dirty: { fill: "#fef3c7", stroke: "#d97706", text: "#78350f", badge: "bg-amber-100 text-amber-800 border-amber-300", label: "Kotor (HK)" },
-  "Pending FO": { fill: "#dbeafe", stroke: "#2563eb", text: "#1e3a8a", badge: "bg-blue-100 text-blue-800 border-blue-300", label: "Pending FO" },
-  Maintenance: { fill: "#ffedd5", stroke: "#ea580c", text: "#7c2d12", badge: "bg-orange-100 text-orange-800 border-orange-300", label: "Maintenance" },
-  "Non-Kamar": { fill: "#e2e8f0", stroke: "#64748b", text: "#334155", badge: "bg-slate-200 text-slate-700 border-slate-300", label: "Non-Kamar" },
-}
+const STATUS_STYLE = FLOOR2D_STATUS_STYLE
 
 const FLOOR_TITLES: Record<FloorCode, string> = {
   L3: "Lantai 3 (L3) — 26 unit (termasuk 8 Suite Tipe C)",
@@ -48,198 +40,6 @@ const FLOOR_TITLES: Record<FloorCode, string> = {
 }
 
 type FilterKey = "ALL" | "ACTIVE" | "NON_ROOM" | "AC" | "NON_AC" | "Ready" | "Occupied" | "Dirty" | "Pending FO" | "Maintenance"
-
-// Flip Y so North (Grid C–D) renders at top of SVG, South (Grid A–B) at bottom
-const SVG_MAX_Y = 18.0
-function sy(y: number) {
-  return SVG_MAX_Y - y
-}
-
-function Floor2DSvg({
-  floor,
-  slots,
-  extras,
-  selectedId,
-  highlightedIds,
-  onSelect,
-}: {
-  floor: FloorCode
-  slots: FloorplanSlot[]
-  extras: FloorplanExtra[]
-  selectedId: string | null
-  highlightedIds: Set<string>
-  onSelect: (s: FloorplanSlot) => void
-}) {
-  const flSlots = slots.filter((s) => s.floor === floor)
-  const flExtras = extras.filter((e) => e.floor === floor)
-  const leftGrids = [[3, "1"], [9, "2"], [15, "3"], [21, "4"], [27, "5"]] as const
-  const rightGrids = [[31, "6"], [37, "7"], [43, "8"], [49, "9"], [55, "10"]] as const
-
-  return (
-    <div className="overflow-x-auto rounded-lg border border-slate-200 bg-slate-50/70 p-2">
-      <svg viewBox="-4.2 -3.2 66.5 24.5" className="w-full min-w-[680px] select-none">
-        {/* Wing headers */}
-        <text x={13.5} y={-1.6} textAnchor="middle" fontSize={1.25} fontWeight={700} fill="#0f766e">
-          GEDUNG BARAT (Grid 1–5)
-        </text>
-        <text x={44.5} y={-1.6} textAnchor="middle" fontSize={1.25} fontWeight={700} fill="#1d4ed8">
-          GEDUNG TIMUR (Grid 6–10)
-        </text>
-
-        {/* Grid vertical dashed lines */}
-        {[...leftGrids, ...rightGrids].map(([gx, lbl]) => (
-          <g key={lbl}>
-            <line x1={gx} y1={-0.6} x2={gx} y2={18.8} stroke="#cbd5e1" strokeWidth={0.1} strokeDasharray="0.4 0.35" />
-            <text x={gx} y={20.2} textAnchor="middle" fontSize={1.05} fontWeight={600} fill="#64748b">
-              {lbl}
-            </text>
-          </g>
-        ))}
-
-        {/* Grid horizontal labels A-D (left reference) */}
-        {([["D", 14.2], ["C", 8.2], ["B", 6.0], ["A", 0.0]] as const).map(([lbl, gy]) => (
-          <text key={lbl} x={-2.2} y={sy(gy) + 0.35} textAnchor="middle" fontSize={1.05} fontWeight={600} fill="#64748b">
-            {lbl}
-          </text>
-        ))}
-
-        {/* Building footprints & corridors */}
-        <rect x={0} y={sy(14.2)} width={27} height={14.2} rx={0.25} fill="#ffffff" stroke="#94a3b8" strokeWidth={0.18} />
-        <rect x={0} y={sy(8.2)} width={27} height={2.2} fill="#f1f5f9" />
-        <text x={13.5} y={sy(7.1) + 0.32} textAnchor="middle" fontSize={0.85} fill="#94a3b8">
-          Koridor Barat
-        </text>
-
-        <rect x={31} y={sy(17.4)} width={27} height={14.2} rx={0.25} fill="#ffffff" stroke="#94a3b8" strokeWidth={0.18} />
-        <rect x={31} y={sy(11.4)} width={27} height={2.2} fill="#f1f5f9" />
-        <text x={44.5} y={sy(10.3) + 0.32} textAnchor="middle" fontSize={0.85} fill="#94a3b8">
-          Koridor Timur
-        </text>
-
-        {/* Extras: Gym/Facility, Stairs, Bridge, B1 Shell */}
-        {flExtras.map((ex) => {
-          const w = ex.x1 - ex.x0
-          const h = ex.y1 - ex.y0
-          const fill =
-            ex.kind === "FACILITY"
-              ? "#dbeafe"
-              : ex.kind === "BRIDGE"
-                ? "#fef3c7"
-                : ex.kind === "STAIR"
-                  ? "#e2e8f0"
-                  : "#f1f5f9"
-          const stroke =
-            ex.kind === "FACILITY"
-              ? "#3b82f6"
-              : ex.kind === "BRIDGE"
-                ? "#d97706"
-                : "#94a3b8"
-          return (
-            <g key={ex.id}>
-              <rect
-                x={ex.x0 + 0.1}
-                y={sy(ex.y1) + 0.1}
-                width={w - 0.2}
-                height={h - 0.2}
-                rx={0.2}
-                fill={fill}
-                stroke={stroke}
-                strokeWidth={0.14}
-                strokeDasharray={ex.kind === "SHELL" ? "0.4 0.3" : undefined}
-              />
-              {ex.kind === "STAIR" &&
-                [1, 2, 3, 4, 5].map((k) => (
-                  <line
-                    key={k}
-                    x1={ex.x0 + 0.25}
-                    x2={ex.x1 - 0.25}
-                    y1={sy(ex.y0 + (h * k) / 6)}
-                    y2={sy(ex.y0 + (h * k) / 6)}
-                    stroke="#94a3b8"
-                    strokeWidth={0.1}
-                  />
-                ))}
-              <text
-                x={ex.x0 + w / 2}
-                y={sy(ex.y0 + h / 2) + 0.3}
-                textAnchor="middle"
-                fontSize={ex.kind === "STAIR" ? 0.78 : ex.kind === "BRIDGE" ? 0.75 : 0.95}
-                fontWeight={700}
-                fill="#334155"
-              >
-                {ex.kind === "STAIR" ? "TANGGA" : ex.kind === "BRIDGE" ? "JEMBATAN L2" : ex.label}
-              </text>
-            </g>
-          )
-        })}
-
-        {/* Unit Slots (85 total across 4 floors) */}
-        {flSlots.map((s) => {
-          const w = s.x1 - s.x0
-          const h = s.y1 - s.y0
-          const x = s.x0 + 0.12
-          const y = sy(s.y1) + 0.12
-          const st = STATUS_STYLE[s.status] || STATUS_STYLE["Non-Kamar"]
-          const isSel = s.slot_id === selectedId
-          const matched = highlightedIds.has(s.slot_id)
-          const label = s.is_non_room ? "NK" : (s.room_number || s.code)
-          const hasAc = !s.is_non_room && s.air_conditioning === "AC"
-          return (
-            <g
-              key={s.slot_id}
-              onClick={() => onSelect(s)}
-              style={{ cursor: "pointer", opacity: matched ? 1 : 0.2 }}
-            >
-              <rect
-                x={x}
-                y={y}
-                width={w - 0.24}
-                height={h - 0.24}
-                rx={0.22}
-                fill={isSel ? "#fde047" : st.fill}
-                stroke={isSel ? "#dc2626" : st.stroke}
-                strokeWidth={isSel ? 0.32 : 0.16}
-                strokeDasharray={s.is_non_room ? "0.35 0.25" : undefined}
-              />
-              <text
-                x={s.x0 + w / 2}
-                y={sy(s.y0 + h / 2) - 0.25}
-                textAnchor="middle"
-                fontSize={w >= 5 ? 1.1 : 0.86}
-                fontWeight={700}
-                fill={isSel ? "#0f172a" : st.text}
-              >
-                {label}
-              </text>
-              <text
-                x={s.x0 + w / 2}
-                y={sy(s.y0 + h / 2) + 0.95}
-                textAnchor="middle"
-                fontSize={0.72}
-                fontWeight={600}
-                fill={isSel ? "#0f172a" : st.text}
-                opacity={0.85}
-              >
-                {s.is_non_room ? s.unit_type : (s.room_type_code || s.unit_type)}
-              </text>
-              {hasAc && (
-                <g>
-                  <circle cx={x + w - 0.85} cy={y + 0.72} r={0.34} fill="#0284c7" />
-                  <text x={x + w - 0.85} y={y + 0.92} textAnchor="middle" fontSize={0.42} fontWeight={700} fill="#ffffff">
-                    AC
-                  </text>
-                </g>
-              )}
-              {s.ac_custom && (
-                <circle cx={x + 0.65} cy={y + 0.72} r={0.26} fill="#7c3aed" />
-              )}
-            </g>
-          )
-        })}
-      </svg>
-    </div>
-  )
-}
 
 export default function HopeFloorplan() {
   const navigate = useNavigate()
@@ -491,7 +291,7 @@ export default function HopeFloorplan() {
               {floorsToRender.map((fl) => (
                 <div key={fl} className="space-y-1">
                   <div className="text-xs font-bold text-slate-700">{FLOOR_TITLES[fl]}</div>
-                  <Floor2DSvg
+                  <HopeFloor2D
                     floor={fl}
                     slots={data.slots}
                     extras={data.extras}
