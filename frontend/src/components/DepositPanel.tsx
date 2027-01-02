@@ -19,8 +19,11 @@ import { isMaskedContact } from "../lib/phone"
 export interface DepositState {
   pct: number
   expected: number
+  total?: number
   paid: number
   due: number
+  remaining?: number
+  ota_prepaid?: boolean
   link_url: string | null
   link_amount: number | null
   can_take: boolean
@@ -131,12 +134,14 @@ export default function DepositPanel(props: {
 
   // a masked number can't open a chat; the server still sends the link
   const waPhone = isMaskedContact(props.guestPhone) ? "" : (props.guestPhone || "").replace(/[^\d]/g, "")
-  const secured = deposit.expected > 0 && deposit.due <= 0
+  const effectiveExpected = (deposit.expected || 0) > 0 ? deposit.expected : (deposit.total || 0)
+  const effectiveDue = deposit.ota_prepaid ? 0 : ((deposit.expected || 0) > 0 ? deposit.due : (deposit.remaining ?? Math.max(0, effectiveExpected - deposit.paid)))
+  const secured = effectiveExpected > 0 && effectiveDue <= 0
 
   return (
     <div className="rounded-xl border border-zinc-200 bg-white p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h3 className="text-sm font-semibold text-zinc-800">{t("Deposit")}</h3>
+        <h3 className="text-sm font-semibold text-zinc-800">{t("Ringkasan Pembayaran")}</h3>
         <span
           className={
             "rounded-full px-2 py-0.5 text-xs font-medium " +
@@ -144,43 +149,47 @@ export default function DepositPanel(props: {
               ? "bg-emerald-50 text-emerald-700"
               : deposit.paid > 0
                 ? "bg-amber-50 text-amber-700"
-                : "bg-zinc-100 text-zinc-600")
+                : "bg-rose-50 text-rose-700")
           }
         >
-          {secured
-            ? t("Secured")
-            : deposit.paid > 0
-              ? t("Part paid")
-              : t("Not paid")}
+          {deposit.ota_prepaid
+            ? "OTA PREPAID"
+            : secured
+              ? t("LUNAS")
+              : deposit.paid > 0
+                ? t("DP")
+                : t("BELUM BAYAR")}
         </span>
       </div>
       <dl className="mt-2 grid grid-cols-3 gap-2 text-sm">
         <div>
           <dt className="text-xs text-zinc-400">
-            {deposit.pct > 0 ? t("Expected ({pct}%)", { pct: deposit.pct }) : t("Expected")}
+            {deposit.pct > 0 && deposit.pct < 100
+              ? t("Expected ({pct}%)", { pct: deposit.pct })
+              : t("Total Tagihan")}
           </dt>
           <dd className="font-semibold tabular-nums text-zinc-900">
-            {deposit.expected > 0 ? fmt(deposit.expected) : "-"}
+            {effectiveExpected > 0 ? fmt(effectiveExpected) : "-"}
           </dd>
         </div>
         <div>
-          <dt className="text-xs text-zinc-400">{t("Received")}</dt>
+          <dt className="text-xs text-zinc-400">{t("Sudah Dibayar")}</dt>
           <dd className="font-semibold tabular-nums text-emerald-700">{fmt(deposit.paid)}</dd>
         </div>
         <div>
-          <dt className="text-xs text-zinc-400">{t("Still due")}</dt>
+          <dt className="text-xs text-zinc-400">{t("Sisa Tagihan")}</dt>
           <dd
             className={
               "font-semibold tabular-nums " +
-              (deposit.due > 0 ? "text-rose-600" : "text-zinc-400")
+              (effectiveDue > 0 ? "text-rose-600" : "text-emerald-700")
             }
           >
-            {fmt(deposit.due)}
+            {fmt(effectiveDue)}
           </dd>
         </div>
       </dl>
       <p className="mt-2 text-xs text-zinc-400">
-        {t("Carried to the guest folio - at check-in it counts against the bill.")}
+        {t("Terpisah dari Uang Jaminan (Security Deposit). Terhubung otomatis ke Folio tamu.")}
       </p>
 
       {deposit.link_url && !link && (

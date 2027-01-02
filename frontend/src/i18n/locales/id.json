@@ -2969,7 +2969,7 @@
   "Listings": "Listing",
   "Live": "Live",
   "Live Counter": "Live Counter",
-  "Live quote as you type": "Penawaran langsung muncul saat Anda mengetik",
+  "Live quote as you type": "Estimasi harga otomatis dihitung saat Anda mengisi data",
   "Live updates are not reaching this browser, so the kitchen display only refreshes every few seconds. Check that socket.io is running and proxied by the web server.": "Pembaruan langsung tidak sampai ke browser ini, jadi layar dapur hanya diperbarui tiap beberapa detik. Pastikan socket.io berjalan dan diteruskan (proxy) oleh web server.",
   "Live updates arrive in {ms} ms.": "Pembaruan langsung tiba dalam {ms} ms.",
   "Loading Booking Engine Settings…": "Memuat Pengaturan Booking Engine…",

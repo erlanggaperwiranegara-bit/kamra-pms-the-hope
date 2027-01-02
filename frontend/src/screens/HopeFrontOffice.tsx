@@ -52,6 +52,17 @@ import {
   type PaymentBadge,
   type PhysicalStatus,
 } from "../lib/hopeFrontOffice"
+import { getHopeNotaData, type HopeNotaData } from "../lib/hopeFinance"
+import {
+  buildWaReceiptUrl,
+  getHopeShiftStatus,
+  runSupervisorAction,
+  type ShiftStatusPayload,
+} from "../lib/hopeOps"
+import HopeNotaPrint from "../components/HopeNotaPrint"
+import HopePayModal from "../components/HopePayModal"
+import HopeShiftModal from "../components/HopeShiftModal"
+import SupervisorPinModal from "../components/SupervisorPinModal"
 import { serverError } from "../lib/resource"
 import { fmtAmount } from "../lib/money"
 import { cn } from "../lib/utils"
@@ -237,16 +248,51 @@ export default function HopeFrontOffice() {
   const [checkingOut, setCheckingOut] = useState<string | null>(null)
   const [moving, setMoving] = useState<{ res: string; number: string } | null>(null)
 
+  // P0-P3: Shift FO, Split Payment, Supervisor PIN, Nota & Search/Filter
+  const [shiftInfo, setShiftInfo] = useState<ShiftStatusPayload | null>(null)
+  const [shiftOpen, setShiftOpen] = useState(false)
+  const [payTarget, setPayTarget] = useState<HopeReservationSummary | null>(null)
+  const [notaState, setNotaState] = useState<{ data: HopeNotaData; hideOta: boolean; folio?: string; reservation?: string } | null>(null)
+  const [pinTask, setPinTask] = useState<{
+    title: string
+    description: string
+    actionType: string
+    targetDoctype: string
+    targetName: string
+    onAfter?: () => void
+  } | null>(null)
+  const [pinErr, setPinErr] = useState<string | null>(null)
+  const [pinBusy, setPinBusy] = useState(false)
+  const [globalSearch, setGlobalSearch] = useState("")
+  const [quickFilter, setQuickFilter] = useState<"ALL" | "UNPAID" | "OTA" | "WALKIN" | "HOLD" | "CO">("ALL")
+
   const flash = useCallback((msg: string) => {
     setToast(msg)
     setTimeout(() => setToast((cur) => (cur === msg ? null : cur)), 4500)
   }, [])
 
+  const openNota = useCallback(async (folio?: string | null, reservation?: string | null, hideOta = false) => {
+    try {
+      const nd = await getHopeNotaData({
+        folio: folio || undefined,
+        reservation: reservation || undefined,
+        hide_ota_room_rate: hideOta,
+      })
+      setNotaState({ data: nd, hideOta, folio: folio || undefined, reservation: reservation || undefined })
+    } catch (e) {
+      setError(serverError(e))
+    }
+  }, [])
+
   const load = useCallback(
     async (targetMonth?: string) => {
       try {
-        const res = await getFoCommandCenter(targetMonth ?? month)
+        const [res, sInfo] = await Promise.all([
+          getFoCommandCenter(targetMonth ?? month),
+          getHopeShiftStatus().catch(() => null),
+        ])
         setData(res)
+        if (sInfo) setShiftInfo(sInfo)
         setError(null)
       } catch (e) {
         setError(serverError(e))
@@ -766,14 +812,112 @@ export default function HopeFrontOffice() {
       {/* TAB 1: BERANDA SHIFT */}
       {tab === "overview" && (
         <div className="space-y-5">
-          {/* KPI Cards */}
+          {/* P2: Active FO Shift Bar (Setoran Harian ke Finance) */}
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-gradient-to-r from-emerald-50 via-white to-teal-50 p-3.5 shadow-sm">
+            {shiftInfo?.active_shift ? (
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-600 px-2.5 py-1 font-bold text-white">
+                  <ShieldCheck className="size-3.5" />
+                  Shift {shiftInfo.active_shift.shift_name} Aktif
+                </span>
+                <span className="text-zinc-700">
+                  Petugas: <strong>{shiftInfo.active_shift.user_name}</strong> · Buka {shiftInfo.active_shift.opened_at.slice(11, 16)}
+                </span>
+                <span className="text-zinc-700">
+                  Cash: <strong>{formatIdr(shiftInfo.active_shift.cash)}</strong> · QRIS: <strong>{formatIdr(shiftInfo.active_shift.qris)}</strong> · Transfer: <strong>{formatIdr(shiftInfo.active_shift.bank_transfer)}</strong> · EDC: <strong>{formatIdr(shiftInfo.active_shift.card)}</strong>
+                </span>
+                <span className="rounded bg-amber-100 px-2 py-0.5 font-bold text-amber-950">
+                  Setor Finance: {formatIdr(shiftInfo.active_shift.expected_cash)}
+                </span>
+              </div>
+            ) : (
+              <div className="flex items-center gap-2 text-xs text-amber-900">
+                <AlertTriangle className="size-4 text-amber-600" />
+                <span>
+                  <strong>Shift FO belum dibuka.</strong> Buka shift terlebih dahulu agar setoran uang harian ke tim Finance tercatat rapi per shift.
+                </span>
+              </div>
+            )}
+            <Button
+              type="button"
+              onClick={() => setShiftOpen(true)}
+              className={cn(
+                "h-8 text-xs font-bold",
+                shiftInfo?.active_shift
+                  ? "bg-zinc-900 text-white hover:bg-zinc-800"
+                  : "bg-emerald-600 text-white hover:bg-emerald-700",
+              )}
+            >
+              {shiftInfo?.active_shift ? "Kelola / Tutup & Setor Finance" : "Buka Shift FO"}
+            </Button>
+          </div>
+
+          {/* P3: Tariff Sanity Warnings */}
+          {data?.rate_warnings && data.rate_warnings.length > 0 && (
+            <div className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-2.5 text-xs text-amber-950">
+              <div className="flex items-center gap-1.5 font-bold">
+                <AlertTriangle className="size-3.5 text-amber-700" />
+                Peringatan Cek Tarif:
+              </div>
+              <ul className="mt-1 list-disc pl-5">
+                {data.rate_warnings.map((w) => (
+                  <li key={w}>{w}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {/* P3: Global Search & Quick Filters */}
+          <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-zinc-200 bg-white p-3 shadow-sm">
+            <div className="relative min-w-[220px] flex-1">
+              <Search className="pointer-events-none absolute left-3 top-2.5 size-4 text-zinc-400" />
+              <input
+                type="text"
+                value={globalSearch}
+                onChange={(e) => setGlobalSearch(e.target.value)}
+                placeholder="Cari Nama Tamu, No. HP, Kode RES, Kode OTA, atau No. Kamar…"
+                className="w-full rounded-lg border border-zinc-300 py-1.5 pl-9 pr-3 text-xs focus:border-brand-600 focus:outline-none"
+              />
+            </div>
+            <div className="flex flex-wrap gap-1">
+              {(
+                [
+                  ["ALL", "Semua"],
+                  ["UNPAID", "Belum Bayar"],
+                  ["OTA", "OTA"],
+                  ["WALKIN", "Walk-In"],
+                  ["HOLD", "HOLD"],
+                  ["CO", "Check-Out Hari Ini"],
+                ] as const
+              ).map(([k, lbl]) => (
+                <button
+                  key={k}
+                  type="button"
+                  onClick={() => setQuickFilter(k)}
+                  className={cn(
+                    "rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors",
+                    quickFilter === k
+                      ? "border-zinc-900 bg-zinc-900 text-white"
+                      : "border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50",
+                  )}
+                >
+                  {lbl}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* KPI Cards (P3: split READY + 5 Area Umum visible) */}
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
             <div className="rounded-2xl border border-emerald-200 bg-white p-4 shadow-sm">
               <p className="text-xs font-semibold uppercase tracking-wide text-emerald-700">
                 Kamar READY
               </p>
               <p className="mt-1 text-3xl font-bold text-zinc-900">{counts.READY}</p>
-              <p className="mt-1 text-xs text-zinc-500">Siap jual &amp; check-in</p>
+              <p className="mt-1 text-[11px] text-zinc-600">
+                <strong className="text-emerald-700">{counts.ready_unassigned ?? counts.READY}</strong> Siap Jual Bebas ·{" "}
+                <strong className="text-sky-700">{counts.ready_assigned ?? 0}</strong> Diplot Datang
+              </p>
             </div>
             <div className="rounded-2xl border border-sky-200 bg-white p-4 shadow-sm">
               <p className="text-xs font-semibold uppercase tracking-wide text-sky-700">
@@ -792,7 +936,7 @@ export default function HopeFrontOffice() {
                 DIRTY / Verifikasi
               </p>
               <p className="mt-1 text-3xl font-bold text-zinc-900">{counts.DIRTY}</p>
-              <p className="mt-1 text-xs text-indigo-700 font-medium">
+              <p className="mt-1 text-xs font-medium text-indigo-700">
                 {counts.pending_verification} menunggu ACC FO
               </p>
             </div>
@@ -815,6 +959,41 @@ export default function HopeFrontOffice() {
             </div>
           </div>
 
+          {/* P3: Breakdown READY per Room Type + Status Lengkap 5 Area Umum */}
+          <div className="grid gap-3 lg:grid-cols-2">
+            {data?.ready_by_type && data.ready_by_type.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50/40 px-3 py-2 text-xs">
+                <span className="mr-1 font-bold text-emerald-900">Siap Jual Bebas:</span>
+                {data.ready_by_type.map((rt) => (
+                  <span
+                    key={rt.room_type_name}
+                    className="rounded-full border border-emerald-300 bg-white px-2.5 py-0.5 font-semibold text-emerald-900"
+                  >
+                    {rt.room_type_name}: {rt.count}
+                  </span>
+                ))}
+              </div>
+            )}
+            <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-zinc-200 bg-white px-3 py-2 text-xs">
+              <span className="mr-1 font-bold text-zinc-700">Status 5 Area:</span>
+              {data?.public_areas.map((a) => (
+                <span
+                  key={a.name}
+                  className={cn(
+                    "rounded-full border px-2 py-0.5 text-[11px] font-semibold",
+                    a.area_status === "Ready"
+                      ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                      : a.area_status === "Maintenance"
+                        ? "border-rose-200 bg-rose-50 text-rose-800"
+                        : "border-indigo-200 bg-indigo-50 text-indigo-800",
+                  )}
+                >
+                  {a.area_name}: {a.area_status === "Pending Verification" ? "ACC FO" : a.area_status}
+                </span>
+              ))}
+            </div>
+          </div>
+
           <div className="grid gap-5 lg:grid-cols-2">
             {/* Kedatangan Hari Ini */}
             <div className="rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm">
@@ -831,81 +1010,136 @@ export default function HopeFrontOffice() {
                   Lihat Denah →
                 </button>
               </div>
-              {!(data?.arrivals_today.length) ? (
-                <p className="rounded-xl bg-zinc-50 py-8 text-center text-sm text-zinc-500">
-                  Belum ada kedatangan terjadwal hari ini.
-                </p>
-              ) : (
-                <div className="space-y-2.5">
-                  {data.arrivals_today.map((a) => {
-                    const roomReady = a.room_physical_status === "READY"
-                    const paidReady =
-                      a.ota_prepaid || a.payment_status === "LUNAS" || Boolean(a.company)
-                    return (
-                      <div
-                        key={a.name}
-                        className="rounded-xl border border-zinc-200 bg-zinc-50/60 p-3"
-                      >
-                        <div className="flex flex-wrap items-start justify-between gap-2">
-                          <div>
-                            <div className="flex flex-wrap items-center gap-1.5">
-                              <span className="font-bold text-zinc-900">{a.guest_name}</span>
-                              <span className="rounded bg-zinc-200/80 px-1.5 py-0.5 text-[11px] font-semibold text-zinc-700">
-                                {a.channel}
-                              </span>
-                              <span
-                                className={cn(
-                                  "rounded border px-1.5 py-0.5 text-[11px] font-bold",
-                                  PAY_STYLE[a.payment_status],
-                                )}
-                              >
-                                {a.payment_status}
-                              </span>
-                            </div>
-                            <p className="mt-1 text-xs text-zinc-600">
-                              Kamar <strong>{a.room_number || "Belum dipilih"}</strong> (
-                              {a.room_type_name}) · {a.nights} malam · Total{" "}
-                              <strong>{formatIdr(a.total)}</strong>
-                              {a.remaining > 0 && !a.ota_prepaid && (
-                                <span className="ms-1 text-rose-700 font-semibold">
-                                  (Sisa {formatIdr(a.remaining)})
+              {(() => {
+                const q = globalSearch.trim().toLowerCase()
+                const rows = (data?.arrivals_today || []).filter((a) => {
+                  if (q) {
+                    const hay = `${a.guest_name} ${a.guest_phone || ""} ${a.name} ${a.ota_ref || ""} ${a.room_number}`.toLowerCase()
+                    if (!hay.includes(q)) return false
+                  }
+                  if (quickFilter === "UNPAID") return !a.ota_prepaid && a.remaining > 0
+                  if (quickFilter === "OTA") return a.source === "OTA" || Boolean(a.ota_ref)
+                  if (quickFilter === "WALKIN") return a.source === "Walk-in" || a.channel === "Walk-in"
+                  if (quickFilter === "HOLD" || quickFilter === "CO") return false
+                  return true
+                })
+                if (!rows.length) {
+                  return (
+                    <p className="rounded-xl bg-zinc-50 py-8 text-center text-sm text-zinc-500">
+                      {q || quickFilter !== "ALL"
+                        ? "Tidak ada kedatangan yang cocok dengan pencarian/filter."
+                        : "Belum ada kedatangan terjadwal hari ini."}
+                    </p>
+                  )
+                }
+                return (
+                  <div className="space-y-2.5">
+                    {rows.map((a) => {
+                      const roomReady = a.room_physical_status === "READY"
+                      const paidReady =
+                        a.ota_prepaid || a.payment_status === "LUNAS" || Boolean(a.company)
+                      return (
+                        <div
+                          key={a.name}
+                          className="rounded-xl border border-zinc-200 bg-zinc-50/60 p-3"
+                        >
+                          <div className="flex flex-wrap items-start justify-between gap-2">
+                            <div>
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <span className="font-bold text-zinc-900">{a.guest_name}</span>
+                                <span className="rounded bg-zinc-200/80 px-1.5 py-0.5 text-[11px] font-semibold text-zinc-700">
+                                  {a.channel}
                                 </span>
-                              )}
-                            </p>
-                            {(!roomReady || !paidReady) && (
-                              <p className="mt-1 text-xs font-medium text-amber-800">
-                                {!roomReady &&
-                                  `• Status kamar masih ${a.room_physical_status}. `}
-                                {!paidReady &&
-                                  "• Wajib lunas 100% sebelum kartu kunci diserahkan."}
+                                <span
+                                  className={cn(
+                                    "rounded border px-1.5 py-0.5 text-[11px] font-bold",
+                                    PAY_STYLE[a.payment_status],
+                                  )}
+                                >
+                                  {a.payment_status}
+                                </span>
+                              </div>
+                              <p className="mt-1 text-xs text-zinc-600">
+                                Kamar <strong>{a.room_number || "Belum dipilih"}</strong> (
+                                {a.room_type_name}) · {a.nights} malam · Total{" "}
+                                <strong>{formatIdr(a.total)}</strong>
+                                {a.remaining > 0 && !a.ota_prepaid && (
+                                  <span className="ms-1 font-semibold text-rose-700">
+                                    (Sisa {formatIdr(a.remaining)})
+                                  </span>
+                                )}
                               </p>
-                            )}
-                          </div>
-                          <div className="flex flex-wrap gap-1.5">
-                            {a.folio && !paidReady && (
+                              {(!roomReady || !paidReady) && (
+                                <p className="mt-1 text-xs font-medium text-amber-800">
+                                  {!roomReady &&
+                                    `• Status kamar masih ${a.room_physical_status}. `}
+                                  {!paidReady &&
+                                    "• Wajib lunas 100% sebelum kartu kunci diserahkan."}
+                                </p>
+                              )}
+                            </div>
+                            <div className="flex flex-wrap gap-1.5">
+                              {!paidReady && (
+                                <Button
+                                  variant="outline"
+                                  onClick={() => setPayTarget(a)}
+                                  className="h-8 border-emerald-300 bg-emerald-50 text-xs font-semibold text-emerald-900 hover:bg-emerald-100"
+                                >
+                                  <Receipt className="size-3.5" />
+                                  Terima Bayar
+                                </Button>
+                              )}
                               <Button
-                                                  variant="outline"
-                                onClick={() => navigate(`/folios/${a.folio}`)}
+                                variant="outline"
+                                onClick={() => void openNota(a.folio, a.name, a.ota_prepaid)}
                                 className="h-8 bg-white text-xs"
                               >
-                                <Receipt className="size-3.5" />
-                                Terima Bayar
+                                Nota / WA
                               </Button>
-                            )}
-                            <Button
-                                              onClick={() => setCheckingIn(a.name)}
-                              className="h-8 bg-brand-600 text-xs text-white hover:bg-brand-700"
-                            >
-                              <LogIn className="size-3.5" />
-                              Check-In
-                            </Button>
+                              {paidReady && roomReady ? (
+                                <Button
+                                  onClick={() => setCheckingIn(a.name)}
+                                  className="h-8 bg-brand-600 text-xs text-white hover:bg-brand-700"
+                                >
+                                  <LogIn className="size-3.5" />
+                                  Check-In
+                                </Button>
+                              ) : (
+                                <>
+                                  <Button
+                                    onClick={() => (!paidReady ? setPayTarget(a) : setCheckingIn(a.name))}
+                                    className="h-8 bg-amber-600 text-xs text-white hover:bg-amber-700"
+                                  >
+                                    <LogIn className="size-3.5" />
+                                    {!paidReady ? "Bayar & Check-In" : "Ganti Kamar READY"}
+                                  </Button>
+                                  <Button
+                                    variant="outline"
+                                    onClick={() => {
+                                      setPinErr(null)
+                                      setPinTask({
+                                        title: `Override Check-In — ${a.guest_name}`,
+                                        description: `Izinkan Check-In meskipun ${!paidReady ? `sisa tagihan ${formatIdr(a.remaining)}` : `kamar ${a.room_physical_status}`}. Wajib PIN Supervisor & alasan audit.`,
+                                        actionType: "override_checkin",
+                                        targetDoctype: "Reservation",
+                                        targetName: a.name,
+                                        onAfter: () => setCheckingIn(a.name),
+                                      })
+                                    }}
+                                    className="h-8 border-amber-300 bg-white text-xs text-amber-900"
+                                  >
+                                    Override PIN
+                                  </Button>
+                                </>
+                              )}
+                            </div>
                           </div>
                         </div>
-                      </div>
-                    )
-                  })}
-                </div>
-              )}
+                      )
+                    })}
+                  </div>
+                )
+              })()}
             </div>
 
             {/* Keberangkatan & In-House */}
@@ -1052,6 +1286,35 @@ export default function HopeFrontOffice() {
                             {h.room_type_name}) · {h.check_in_date} → {h.check_out_date} ·{" "}
                             {formatIdr(h.total)}
                           </p>
+                          <p className="mt-0.5 text-[11px] text-zinc-500">
+                            Dibuat oleh: <strong>{h.created_by_name || "-"}</strong>
+                            {h.guest_phone ? ` · HP: ${h.guest_phone}` : " · HP belum diisi"}
+                            {(() => {
+                              const wa = buildWaReceiptUrl({
+                                phone: h.guest_phone,
+                                reservation: h.name,
+                                guestName: h.guest_name,
+                                roomNumber: h.room_number,
+                                roomTypeName: h.room_type_name,
+                                checkIn: h.check_in_date,
+                                checkOut: h.check_out_date,
+                                total: h.total,
+                                paid: h.paid,
+                                remaining: h.remaining,
+                                statusLabel: h.is_overdue ? "HOLD OVERDUE — Mohon konfirmasi DP" : "HOLD 24 JAM",
+                              })
+                              return wa ? (
+                                <a
+                                  href={wa}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="ms-2 inline-flex items-center rounded bg-emerald-600 px-1.5 py-0.5 font-semibold text-white hover:bg-emerald-700"
+                                >
+                                  Follow-up WA
+                                </a>
+                              ) : null
+                            })()}
+                          </p>
                         </div>
                         <div className="flex flex-wrap gap-1.5">
                           <Button
@@ -1153,12 +1416,29 @@ export default function HopeFrontOffice() {
                             </span>
                           </div>
                           <p className="mt-1 text-xs text-zinc-600">{item.note}</p>
+                          {(item.reported_by_name || item.minutes_waiting !== undefined) && (
+                            <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-zinc-500">
+                              <span>Dilaporkan: <strong>{item.reported_by_name || "-"}</strong></span>
+                              {item.minutes_waiting !== undefined && (
+                                <span
+                                  className={cn(
+                                    "rounded px-1.5 py-0.5 font-semibold",
+                                    item.sla_breached
+                                      ? "bg-rose-600 text-white"
+                                      : "bg-zinc-200 text-zinc-700",
+                                  )}
+                                >
+                                  {item.minutes_waiting} mnt lalu{item.sla_breached ? " · SLA > 30m!" : ""}
+                                </span>
+                              )}
+                            </p>
+                          )}
                         </div>
                         <div className="flex flex-wrap gap-1.5">
                           {item.kind === "room_hk" ? (
                             <>
                               <Button
-                                                  disabled={busy !== null}
+                                disabled={busy !== null}
                                 onClick={() =>
                                   void runAction(
                                     `acc-${item.room}`,
@@ -1175,9 +1455,10 @@ export default function HopeFrontOffice() {
                                 ACC → READY
                               </Button>
                               <Button
-                                                  variant="outline"
+                                variant="outline"
                                 onClick={() => {
                                   setSelectedRoomId(item.room)
+                                  setActionNote("")
                                   setDrawerMode("reject_hk")
                                 }}
                                 className="h-8 border-rose-200 bg-white text-xs text-rose-700"
@@ -1188,7 +1469,7 @@ export default function HopeFrontOffice() {
                           ) : (
                             <>
                               <Button
-                                                  disabled={busy !== null}
+                                disabled={busy !== null}
                                 onClick={() =>
                                   void runAction(
                                     `mt-dirty-${item.room}`,
@@ -1205,22 +1486,22 @@ export default function HopeFrontOffice() {
                                 Selesai → DIRTY
                               </Button>
                               <Button
-                                                  variant="outline"
+                                variant="outline"
                                 disabled={busy !== null}
-                                onClick={() =>
-                                  void runAction(
-                                    `mt-ready-${item.room}`,
-                                    () =>
-                                      verifyHopeRoom(item.room, "approve", {
-                                        target_after_maintenance: "Ready",
-                                        reason: "Maintenance ringan selesai — langsung READY.",
-                                      }),
-                                    `Kamar ${item.room_number} langsung READY.`,
-                                  )
-                                }
-                                className="h-8 bg-white text-xs"
+                                onClick={() => {
+                                  setPinErr(null)
+                                  setPinTask({
+                                    title: `Override Darurat — Kamar ${item.room_number}`,
+                                    description:
+                                      "Akses darurat langsung READY dari Maintenance tanpa lewat HK. Wajib PIN Supervisor & alasan audit.",
+                                    actionType: "override_maintenance_ready",
+                                    targetDoctype: "Room",
+                                    targetName: item.room,
+                                  })
+                                }}
+                                className="h-8 border-amber-300 bg-white text-xs text-amber-900"
                               >
-                                Langsung READY
+                                Override PIN
                               </Button>
                             </>
                           )}
@@ -2180,8 +2461,7 @@ export default function HopeFrontOffice() {
                         </Button>
                       )}
 
-                    {(selectedRoom.pending_verification ||
-                      selectedRoom.physical_status === "DIRTY") && (
+                    {selectedRoom.pending_verification && (
                       <>
                         <Button
                           disabled={busy !== null}
@@ -2235,20 +2515,20 @@ export default function HopeFrontOffice() {
                         <Button
                           variant="outline"
                           disabled={busy !== null}
-                          onClick={() =>
-                            void runAction(
-                              "mt-r",
-                              () =>
-                                verifyHopeRoom(selectedRoom.name, "approve", {
-                                  target_after_maintenance: "Ready",
-                                  reason: "Maintenance selesai — langsung READY.",
-                                }),
-                              `Kamar ${selectedRoom.room_number} langsung READY.`,
-                            )
-                          }
-                          className="text-xs"
+                          onClick={() => {
+                            setPinErr(null)
+                            setPinTask({
+                              title: `Override Darurat — Kamar ${selectedRoom.room_number}`,
+                              description:
+                                "Kamar Maintenance wajib lewat DIRTY (antrean HK). Akses langsung READY membutuhkan PIN Supervisor & alasan tertulis.",
+                              actionType: "override_maintenance_ready",
+                              targetDoctype: "Room",
+                              targetName: selectedRoom.name,
+                            })
+                          }}
+                          className="border-amber-300 text-xs text-amber-900"
                         >
-                          Selesai MT → READY
+                          Override PIN → READY
                         </Button>
                       </>
                     ) : (
@@ -2273,6 +2553,25 @@ export default function HopeFrontOffice() {
                           ? "Alasan Penolakan HK (Wajib):"
                           : "Alasan Kerusakan / Maintenance (Wajib):"}
                       </label>
+                      {drawerMode === "reject_hk" && (
+                        <div className="flex flex-wrap gap-1">
+                          {[
+                            "Kamar mandi kurang bersih",
+                            "Bau apek",
+                            "AC kurang dingin",
+                            "Linen belum ganti",
+                          ].map((chip) => (
+                            <button
+                              key={chip}
+                              type="button"
+                              onClick={() => setActionNote((cur) => (cur ? `${cur}; ${chip}` : chip))}
+                              className="rounded-full border border-rose-300 bg-white px-2 py-0.5 text-[11px] font-medium text-rose-800 hover:bg-rose-100"
+                            >
+                              + {chip}
+                            </button>
+                          ))}
+                        </div>
+                      )}
                       <input
                         value={actionNote}
                         onChange={(e) => setActionNote(e.target.value)}
@@ -2565,6 +2864,85 @@ export default function HopeFrontOffice() {
             flash("Pindah kamar berhasil! Kamar lama otomatis menjadi DIRTY.")
             void load()
           }}
+        />
+      )}
+      {payTarget && (
+        <HopePayModal
+          reservation={payTarget.name}
+          folio={payTarget.folio}
+          guestName={payTarget.guest_name}
+          guestPhone={payTarget.guest_phone}
+          roomNumber={payTarget.room_number}
+          roomTypeName={payTarget.room_type_name}
+          checkIn={payTarget.check_in_date}
+          checkOut={payTarget.check_out_date}
+          total={payTarget.total}
+          paid={payTarget.paid}
+          remaining={payTarget.remaining}
+          bankAccounts={shiftInfo?.bank_accounts || []}
+          hasActiveShift={Boolean(shiftInfo?.active_shift)}
+          onClose={() => setPayTarget(null)}
+          onPaid={() => {
+            flash("Pembayaran berhasil disimpan & disinkronkan ke Billing/Shift.")
+            void load()
+          }}
+          onOpenNota={(folio, resId) => {
+            setPayTarget(null)
+            void openNota(folio, resId, payTarget.ota_prepaid)
+          }}
+        />
+      )}
+      {shiftOpen && (
+        <HopeShiftModal
+          activeShift={shiftInfo?.active_shift || null}
+          onClose={() => setShiftOpen(false)}
+          onChanged={(msg) => {
+            flash(msg)
+            void load()
+          }}
+        />
+      )}
+      {pinTask && (
+        <SupervisorPinModal
+          title={pinTask.title}
+          description={pinTask.description}
+          supervisors={shiftInfo?.supervisors || []}
+          busy={pinBusy}
+          error={pinErr}
+          onClose={() => setPinTask(null)}
+          onConfirm={async (supervisor, pin, reason) => {
+            setPinBusy(true)
+            setPinErr(null)
+            try {
+              await runSupervisorAction({
+                action_type: pinTask.actionType,
+                supervisor,
+                pin,
+                reason,
+                target_doctype: pinTask.targetDoctype,
+                target_name: pinTask.targetName,
+              })
+              const after = pinTask.onAfter
+              setPinTask(null)
+              flash("Override Supervisor disetujui & tercatat di Audit Log.")
+              await load()
+              after?.()
+            } catch (e) {
+              setPinErr(serverError(e))
+            } finally {
+              setPinBusy(false)
+            }
+          }}
+        />
+      )}
+      {notaState && (
+        <HopeNotaPrint
+          nota={notaState.data}
+          hideOtaRate={notaState.hideOta}
+          onToggleHideOtaRate={(next) => {
+            void openNota(notaState.folio, notaState.reservation, next)
+          }}
+          onClose={() => setNotaState(null)}
         />
       )}
     </div>

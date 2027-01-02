@@ -294,7 +294,7 @@ def fo_command_center(property: str, month: str | None = None):
 
 	room_fields = [
 		"name", "room_number", "room_type", "floor",
-		"housekeeping_status", "occupancy_status", "notes",
+		"housekeeping_status", "occupancy_status", "notes", "modified",
 	]
 	for extra in ("building", "room_view", "is_sample_room_number"):
 		if frappe.db.has_column("Room", extra):
@@ -317,8 +317,16 @@ def fo_command_center(property: str, month: str | None = None):
 		"room_type", "room", "check_in_date", "check_out_date", "nights",
 		"adults", "children", "amount_after_tax", "advance_paid",
 		"is_pay_at_hotel", "hold_expires_on", "eta", "special_requests",
-		"group_booking", "company", "checked_in_by", "checked_in_at",
+		"group_booking", "company", "checked_in_by", "checked_in_at", "owner",
 	]
+	if frappe.db.has_column("Reservation", "hold_created_by"):
+		res_fields.append("hold_created_by")
+	if frappe.db.has_column("Reservation", "breakfast_included"):
+		res_fields.append("breakfast_included")
+	if frappe.db.has_column("Reservation", "id_type"):
+		res_fields.append("id_type")
+	if frappe.db.has_column("Reservation", "id_number"):
+		res_fields.append("id_number")
 	active_stays = frappe.get_all(
 		"Reservation",
 		filters={"property": property, "status": "Checked In"},
@@ -351,15 +359,27 @@ def fo_command_center(property: str, month: str | None = None):
 			all_res_by_name[row["name"]] = row
 	pay_map = _payment_summary_for(list(all_res_by_name.values()), property)
 
+	guest_ids = sorted({r.get("guest") for r in all_res_by_name.values() if r.get("guest")})
+	guest_phones = {}
+	if guest_ids:
+		for g in frappe.get_all("Guest", filters={"name": ("in", guest_ids)}, fields=["name", "phone"]):
+			guest_phones[g.name] = g.phone or ""
+
+	creator_users = _user_labels(
+		[r.get("hold_created_by") or r.get("owner") for r in all_res_by_name.values()]
+	)
+
 	room_num_map = {r["name"]: r["room_number"] for r in rooms}
 
 	def _enrich_res(row: dict) -> dict:
 		pay = pay_map.get(row["name"], {})
 		rt = rt_map.get(row.get("room_type"))
+		creator_id = row.get("hold_created_by") or row.get("owner") or ""
 		return {
 			"name": row["name"],
 			"guest": row.get("guest"),
 			"guest_name": row.get("guest_name") or row.get("guest") or "",
+			"guest_phone": guest_phones.get(row.get("guest") or "", ""),
 			"status": row["status"],
 			"source": row.get("source") or "Manual",
 			"channel": row.get("channel") or (row.get("source") or "Direct"),
@@ -376,6 +396,10 @@ def fo_command_center(property: str, month: str | None = None):
 			"eta": str(row["eta"])[:5] if row.get("eta") else None,
 			"special_requests": row.get("special_requests") or "",
 			"hold_expires_on": str(row["hold_expires_on"]) if row.get("hold_expires_on") else None,
+			"created_by_name": creator_users.get(creator_id) or creator_id,
+			"breakfast_included": bool(cint(row.get("breakfast_included") or 0)),
+			"id_type": row.get("id_type") or "",
+			"id_number": row.get("id_number") or "",
 			"company": row.get("company"),
 			"departing_today": getdate(row["check_out_date"]) <= today,
 			**pay,
@@ -415,9 +439,13 @@ def fo_command_center(property: str, month: str | None = None):
 	require_fo_verify = bool(cint(get_setting(property, "fo_verification_required", 0)))
 	room_cards = []
 	room_verification_queue = []
-	counts = {"total": 0, "READY": 0, "OCCUPIED": 0, "DIRTY": 0, "MAINTENANCE": 0, "pending_verification": 0}
+	counts = {
+		"total": 0, "READY": 0, "ready_unassigned": 0, "ready_assigned": 0,
+		"OCCUPIED": 0, "DIRTY": 0, "MAINTENANCE": 0, "pending_verification": 0,
+	}
 	sample_count = 0
 
+	ready_by_type: dict[str, int] = {}
 	for r in rooms:
 		blk = blocks_by_room.get(r["name"])
 		has_maint = bool(blk and blk.reason == "Maintenance")
@@ -432,6 +460,10 @@ def fo_command_center(property: str, month: str | None = None):
 		is_sample = bool(cint(r.get("is_sample_room_number")))
 		if is_sample:
 			sample_count += 1
+		is_cleaning = bool(
+			phys == "DIRTY" and not pending_verify and task and task.status == "In Progress"
+		)
+		arrival_info = arrival_by_room.get(r["name"])
 
 		card = {
 			"name": r["name"],
@@ -446,10 +478,11 @@ def fo_command_center(property: str, month: str | None = None):
 			"housekeeping_status": r.get("housekeeping_status") or "Clean",
 			"occupancy_status": r.get("occupancy_status") or "Vacant",
 			"physical_status": phys,
+			"is_cleaning": is_cleaning,
 			"pending_verification": pending_verify,
 			"notes": r.get("notes") or "",
 			"stay": in_house_by_room.get(r["name"]),
-			"arrival": arrival_by_room.get(r["name"]),
+			"arrival": arrival_info,
 			"block": {
 				"name": blk.name, "reason": blk.reason,
 				"from_date": str(blk.from_date), "to_date": str(blk.to_date),
@@ -464,8 +497,17 @@ def fo_command_center(property: str, month: str | None = None):
 		room_cards.append(card)
 		counts["total"] += 1
 		counts[phys] += 1
+		if phys == "READY":
+			if arrival_info:
+				counts["ready_assigned"] = counts.get("ready_assigned", 0) + 1
+			else:
+				counts["ready_unassigned"] = counts.get("ready_unassigned", 0) + 1
+				rt_lbl = card["room_type_name"] or "Lainnya"
+				ready_by_type[rt_lbl] = ready_by_type.get(rt_lbl, 0) + 1
 		if pending_verify:
 			counts["pending_verification"] += 1
+			rep_dt = get_datetime(r.get("modified")) if r.get("modified") else now
+			wait_min = max(0, int((now - rep_dt).total_seconds() // 60))
 			room_verification_queue.append({
 				"kind": "room_hk",
 				"room": r["name"],
@@ -474,10 +516,16 @@ def fo_command_center(property: str, month: str | None = None):
 				"floor": card["floor"],
 				"room_view": card["room_view"],
 				"room_type_name": card["room_type_name"],
-				"from_status": "DIRTY (Laporan HK Selesai)",
+				"from_status": "CLEAN (Laporan HK Selesai)",
+				"reported_by_name": (task.assigned_to_user if task and task.assigned_to_user else "Tim HK"),
+				"reported_on": str(rep_dt)[:16],
+				"minutes_waiting": wait_min,
+				"sla_breached": wait_min > 30,
 				"note": (task.notes if task else "") or r.get("notes") or "HK melaporkan pembersihan kamar selesai.",
 			})
 		elif phys == "MAINTENANCE":
+			rep_dt = get_datetime(blk.from_date) if (blk and blk.from_date) else now
+			wait_min = max(0, int((now - rep_dt).total_seconds() // 60))
 			room_verification_queue.append({
 				"kind": "room_maintenance",
 				"room": r["name"],
@@ -487,6 +535,10 @@ def fo_command_center(property: str, month: str | None = None):
 				"room_view": card["room_view"],
 				"room_type_name": card["room_type_name"],
 				"from_status": "MAINTENANCE",
+				"reported_by_name": "Tim Maintenance",
+				"reported_on": str(rep_dt)[:16],
+				"minutes_waiting": wait_min,
+				"sla_breached": False,
 				"note": (blk.note if blk else "") or r.get("notes") or "Kamar sedang dalam perbaikan Maintenance.",
 			})
 
@@ -583,6 +635,32 @@ def fo_command_center(property: str, month: str | None = None):
 		and len(areas) >= 5
 	)
 
+	# P3 #3: Tariff sanity check (detect higher-tier cheaper than lower-tier or legacy mismatched rates)
+	rate_warnings: list[str] = []
+	tier_order = ["Standar Non-AC", "Superior Non-AC", "Deluxe AC", "Family Suite AC"]
+	by_tier = {r.room_type_name: flt(r.base_price) for r in rt_rows}
+	for i in range(len(tier_order) - 1):
+		lo_n, hi_n = tier_order[i], tier_order[i + 1]
+		if lo_n in by_tier and hi_n in by_tier and by_tier[hi_n] < by_tier[lo_n]:
+			rate_warnings.append(
+				f"Tarif {hi_n} (Rp{round(by_tier[hi_n]):,}) lebih rendah dari {lo_n} (Rp{round(by_tier[lo_n]):,}).".replace(",", ".")
+			)
+	# Also flag active reservations whose per-night total exceeds a higher tier (e.g. pre-2027 bookings)
+	for r in arrivals_today + active_stays:
+		rt_obj = rt_map.get(r.get("room_type"))
+		if not rt_obj:
+			continue
+		nights_n = max(1, cint(r.get("nights") or 1))
+		eff_night = flt(r.get("amount_after_tax") or 0) / nights_n
+		if eff_night > flt(rt_obj.base_price or 0) * 1.5 and flt(rt_obj.base_price or 0) > 0:
+			rate_warnings.append(
+				f"Booking {r['name']} ({rt_obj.room_type_name}): tarif efektif Rp{round(eff_night):,}/malam lebih tinggi dari tarif 2027 (cek tarif lama).".replace(",", ".")
+			)
+
+	from kamra.hope_ops import _active_shift_name, _compute_shift_totals
+	_shift_id = _active_shift_name(property)
+	active_shift = _compute_shift_totals(property, _shift_id) if _shift_id else None
+
 	return {
 		"date": str(today),
 		"month": month_key,
@@ -616,6 +694,9 @@ def fo_command_center(property: str, month: str | None = None):
 		"is_hope_bootstrapped": is_hope_bootstrapped,
 		"sample_room_count": sample_count,
 		"counts": {**counts, "occupancy_pct": occ_pct},
+		"ready_by_type": [{"room_type_name": k, "count": v} for k, v in sorted(ready_by_type.items())],
+		"rate_warnings": rate_warnings,
+		"active_shift": active_shift,
 		"room_types": [
 			{
 				"name": r.name,
@@ -696,14 +777,13 @@ def fo_verify_room(
 	decision: str,
 	reason: str | None = None,
 	target_after_maintenance: str = "Dirty",
+	supervisor_override: int = 0,
 ):
-	"""FO verification endpoint for rooms awaiting HK or Maintenance approval.
-
-	decision:
-	  - "approve": Clean -> Ready, or Out of Order -> Dirty (default) / Ready.
-	  - "reject":  Clean -> Dirty (mandatory reason), stays Dirty for HK rework.
-	  - "submit_clean": HK submits Dirty -> Clean (pending FO verification).
-	"""
+	"""FO verification endpoint with strict state machine:
+	- OCCUPIED -> DIRTY -> CLEANING -> Clean (Menunggu ACC FO) -> READY
+	- MAINTENANCE (Out of Order) -> DIRTY (mandatory HK queue).
+	  Direct Maintenance -> READY requires `supervisor_override=1` (via PIN).
+	- Rejecting Clean -> Dirty requires a written reason synced to HK Task."""
 	r = frappe.db.get_value(
 		"Room", room,
 		["name", "property", "room_number", "housekeeping_status", "occupancy_status"],
@@ -720,6 +800,7 @@ def fo_verify_room(
 		frappe.throw(_("Kamar {0} sedang OCCUPIED dan tidak dapat diverifikasi kosong.").format(r.room_number))
 
 	from kamra.api import set_housekeeping_status
+	from kamra.hope_ops import append_hope_audit
 
 	prev_status = r.housekeeping_status or "Dirty"
 	note = (reason or "").strip()
@@ -742,19 +823,39 @@ def fo_verify_room(
 	if decision_key == "reject":
 		if not note:
 			frappe.throw(_("Alasan penolakan wajib diisi saat menolak hasil pembersihan kamar."))
+		if prev_status not in ("Clean", "Inspected"):
+			frappe.throw(_("Hanya kamar berstatus Menunggu ACC FO yang dapat ditolak."))
 		set_housekeeping_status(room, "Dirty")
+		for tname in frappe.get_all(
+			"Housekeeping Task",
+			filters={"room": room, "status": ("in", ["Pending", "In Progress"])},
+			pluck="name",
+		):
+			frappe.db.set_value("Housekeeping Task", tname, {
+				"reject_reason": note,
+				"status": "Pending",
+			})
 		append_status_log(
 			property=r.property, target_type="Room", room=r.name, room_number=r.room_number,
 			from_status=prev_status, to_status="Dirty",
 			action_type="fo_verify_reject", reason=note,
 		)
+		append_hope_audit(
+			r.property, "fo_verify_reject", note,
+			target_doctype="Room", target_name=r.name,
+			payload={"room_number": r.room_number, "from": prev_status},
+		)
 		return {"ok": True, "room": room, "housekeeping_status": "Dirty", "physical_status": "DIRTY"}
 
 	# approve
 	if prev_status == "Out of Order":
+		if target_after_maintenance == "Ready" and not cint(supervisor_override):
+			frappe.throw(
+				_("Kamar {0} dari Maintenance wajib kembali ke DIRTY (antrean HK) terlebih dahulu. "
+				  "Akses langsung READY hanya dapat dilakukan melalui Override Supervisor dengan PIN.").format(r.room_number)
+			)
 		next_status = "Ready" if target_after_maintenance == "Ready" else "Dirty"
 		set_housekeeping_status(room, next_status)
-		# Also release any active Maintenance Room Blocks on this room
 		active_blocks = frappe.get_all(
 			"Room Block",
 			filters={"room": room, "reason": "Maintenance", "block_status": "Active"},
@@ -772,13 +873,24 @@ def fo_verify_room(
 			action_type="fo_verify_maintenance",
 			reason=note or f"FO memverifikasi perbaikan selesai -> {next_status}.",
 		)
+		append_hope_audit(
+			r.property, "fo_verify_maintenance", note or f"Maintenance -> {next_status}",
+			target_doctype="Room", target_name=r.name,
+			payload={"room_number": r.room_number, "next_status": next_status,
+			         "supervisor_override": bool(cint(supervisor_override))},
+		)
 		return {
 			"ok": True, "room": room, "housekeeping_status": next_status,
 			"physical_status": "READY" if next_status == "Ready" else "DIRTY",
 		}
 
+	if prev_status == "Dirty":
+		frappe.throw(
+			_("Kamar {0} masih DIRTY dan belum selesai dibersihkan HK. "
+			  "Tidak dapat di-ACC menjadi READY.").format(r.room_number)
+		)
+
 	set_housekeeping_status(room, "Ready")
-	# Mark any pending inspection task verified
 	for insp in frappe.get_all(
 		"Housekeeping Task",
 		filters={"room": room, "task_type": "Inspection", "status": ("in", ["Pending", "In Progress"])},
@@ -794,6 +906,11 @@ def fo_verify_room(
 		from_status=prev_status, to_status="Ready",
 		action_type="fo_verify_approve",
 		reason=note or "FO menyetujui kesiapan kamar -> READY.",
+	)
+	append_hope_audit(
+		r.property, "fo_verify_approve", note or "ACC HK -> READY",
+		target_doctype="Room", target_name=r.name,
+		payload={"room_number": r.room_number},
 	)
 	return {"ok": True, "room": room, "housekeeping_status": "Ready", "physical_status": "READY"}
 
@@ -1030,7 +1147,7 @@ def fo_setup_hope_heritage(property: str | None = None):
 
 	# 2. FO + Finance Policy settings:
 	# - HOLD 24h manual (no auto-cancel), Lunas 100%/OTA Prepaid at check-in, FO-only Ready
-	# - Direct payment without mandatory shift till (use_cashier_tills=0)
+	# - Active FO Shift for daily cash handover to Finance (use_cashier_tills=1)
 	# - Void, manual discount (allowance), and refund require Finance or Owner (Hotel Admin)
 	from kamra.settings import write_kv
 	for key, val in (
@@ -1039,7 +1156,7 @@ def fo_setup_hope_heritage(property: str | None = None):
 		("require_fo_verified_ready_at_checkin", 1),
 		("require_full_payment_at_checkin", 1),
 		("fo_verification_required", 1),
-		("use_cashier_tills", 0),
+		("use_cashier_tills", 1),
 		("allowance_approval", "Off"),
 		("allowance_approval_above", 0),
 		("strict_finance_approval", 1),

@@ -618,6 +618,7 @@ def finance_nota_data(folio: str | None = None, reservation: str | None = None, 
 		"stay": {
 			"reservation": res_doc.name if res_doc else None,
 			"guest_name": (folio_doc.guest_name if folio_doc else None) or (res_doc.guest_name if res_doc else ""),
+			"guest_phone": frappe.db.get_value("Guest", res_doc.guest, "phone") if (res_doc and res_doc.guest) else "",
 			"room_number": room_info.get("room_number") or "-",
 			"building": room_info.get("building") or "",
 			"floor": room_info.get("floor") or "",

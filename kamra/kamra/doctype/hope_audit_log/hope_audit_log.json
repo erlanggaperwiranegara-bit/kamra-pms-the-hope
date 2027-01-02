@@ -1,0 +1,49 @@
+{
+ "actions": [],
+ "autoname": "HAL-.YYYY.-.#####",
+ "creation": "2027-01-02 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "property",
+  "action_type",
+  "actor_user",
+  "supervisor_user",
+  "shift_session",
+  "target_doctype",
+  "target_name",
+  "created_on",
+  "reason",
+  "payload_json"
+ ],
+ "fields": [
+  {"fieldname": "property", "fieldtype": "Link", "options": "Property", "label": "Property", "reqd": 1, "in_list_view": 1},
+  {"fieldname": "action_type", "fieldtype": "Data", "label": "Action Type", "reqd": 1, "in_list_view": 1},
+  {"fieldname": "actor_user", "fieldtype": "Link", "options": "User", "label": "Actor User", "in_list_view": 1},
+  {"fieldname": "supervisor_user", "fieldtype": "Link", "options": "User", "label": "Supervisor User", "in_list_view": 1},
+  {"fieldname": "shift_session", "fieldtype": "Link", "options": "Cashier Session", "label": "Shift Session"},
+  {"fieldname": "target_doctype", "fieldtype": "Data", "label": "Target DocType"},
+  {"fieldname": "target_name", "fieldtype": "Data", "label": "Target Name"},
+  {"fieldname": "created_on", "fieldtype": "Datetime", "label": "Created On", "reqd": 1},
+  {"fieldname": "reason", "fieldtype": "Small Text", "label": "Reason"},
+  {"fieldname": "payload_json", "fieldtype": "Long Text", "label": "Payload JSON"}
+ ],
+ "links": [],
+ "modified": "2027-01-02 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Kamra",
+ "name": "Hope Audit Log",
+ "naming_rule": "Expression (old style)",
+ "owner": "Administrator",
+ "permissions": [
+  {"create": 1, "export": 1, "print": 1, "read": 1, "report": 1, "role": "System Manager"},
+  {"create": 1, "export": 1, "print": 1, "read": 1, "report": 1, "role": "Hotel Admin"},
+  {"create": 1, "read": 1, "report": 1, "role": "Front Desk"},
+  {"read": 1, "report": 1, "role": "Finance"},
+  {"read": 1, "report": 1, "role": "Night Auditor"},
+  {"read": 1, "report": 1, "role": "Owner"}
+ ],
+ "sort_field": "created_on",
+ "sort_order": "DESC",
+ "track_changes": 0
+}

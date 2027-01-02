@@ -16,6 +16,7 @@ export interface HopeReservationSummary {
   name: string
   guest: string | null
   guest_name: string
+  guest_phone?: string
   status: string
   source: string
   channel: string
@@ -32,6 +33,10 @@ export interface HopeReservationSummary {
   eta: string | null
   special_requests: string
   hold_expires_on: string | null
+  created_by_name?: string
+  breakfast_included?: boolean
+  id_type?: string
+  id_number?: string
   company: string | null
   departing_today: boolean
   payment_status: PaymentBadge
@@ -111,6 +116,10 @@ export interface HopeVerificationRoomItem {
   room_view: string
   room_type_name: string
   from_status: string
+  reported_by_name?: string
+  reported_on?: string
+  minutes_waiting?: number
+  sla_breached?: boolean
   note: string
 }
 
@@ -173,12 +182,17 @@ export interface HopeFoCommandCenter {
   counts: {
     total: number
     READY: number
+    ready_unassigned?: number
+    ready_assigned?: number
     OCCUPIED: number
     DIRTY: number
     MAINTENANCE: number
     pending_verification: number
     occupancy_pct: number
   }
+  ready_by_type?: { room_type_name: string; count: number }[]
+  rate_warnings?: string[]
+  active_shift?: import("./hopeOps").ShiftSummary | null
   room_types: {
     name: string
     room_type_name: string

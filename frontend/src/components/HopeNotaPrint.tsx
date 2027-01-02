@@ -5,12 +5,13 @@
       monochrome layout with zero dark fills for crisp 3-ply carbon impact). */
 
 import { useState } from "react"
-import { FileText, Layers, Printer, X } from "lucide-react"
+import { FileText, Layers, MessageCircle, Printer, Receipt, X } from "lucide-react"
 import type { HopeNotaData } from "../lib/hopeFinance"
+import { buildWaReceiptUrl } from "../lib/hopeOps"
 import { Button } from "./ui/button"
 import { cn } from "../lib/utils"
 
-export type NotaFormat = "a4" | "3ply"
+export type NotaFormat = "a4" | "3ply" | "thermal58" | "thermal80"
 
 function rp(n: number): string {
   return `Rp ${Math.round(n || 0).toLocaleString("id-ID")}`
@@ -24,7 +25,59 @@ function esc(s: unknown): string {
     .replaceAll('"', "&quot;")
 }
 
+function buildThermalHtml(nota: HopeNotaData, widthMm: 58 | 80): string {
+  const lines = nota.lines
+    .map(
+      (l) => `
+      <div class="row"><span>${esc(l.description)}</span><span class="num">${rp(l.total)}</span></div>`,
+    )
+    .join("")
+  const pays = nota.payments
+    .map(
+      (p) => `
+      <div class="row"><span>${esc(p.mode)}${p.is_refund ? " (REFUND)" : ""}</span><span class="num">${rp(p.amount)}</span></div>`,
+    )
+    .join("")
+  return `<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8" /><title>Thermal ${esc(nota.document.invoice_number)}</title>
+<style>
+  @page { size: ${widthMm}mm auto; margin: 2mm; }
+  body { width: ${widthMm - 4}mm; margin: 0 auto; font-family: "Courier New", monospace; font-size: ${widthMm === 58 ? "9.5px" : "11px"}; line-height: 1.3; color: #000; background: #fff; }
+  .c { text-align: center; } .b { font-weight: 700; } .hr { border-top: 1px dashed #000; margin: 4px 0; }
+  .row { display: flex; justify-content: space-between; gap: 4px; } .num { white-space: nowrap; }
+  .stamp { border: 1.5px solid #000; display: inline-block; padding: 1px 6px; margin-top: 4px; font-weight: 700; }
+</style></head><body>
+  <div class="c b">${esc(nota.hotel.name)}</div>
+  <div class="c">${esc(nota.hotel.address)}</div>
+  <div class="c">Telp: ${esc(nota.hotel.phone)}</div>
+  <div class="hr"></div>
+  <div>Nota: ${esc(nota.document.invoice_number)}</div>
+  <div>Kode: ${esc(nota.stay.reservation || "-")}</div>
+  <div>Tgl : ${esc(nota.document.printed_at)}</div>
+  <div>FO  : ${esc(nota.document.operator_name)}</div>
+  <div class="hr"></div>
+  <div>Tamu : ${esc(nota.stay.guest_name)}</div>
+  <div>Kamar: ${esc(nota.stay.room_number)} (${esc(nota.stay.room_type_name)})</div>
+  <div>Stay : ${esc(nota.stay.check_in_date)} s/d ${esc(nota.stay.check_out_date)} (${nota.stay.nights} mlm)</div>
+  <div class="hr"></div>
+  ${lines || `<div>Tarif kamar (OTA Prepaid)</div>`}
+  <div class="hr"></div>
+  <div class="row"><span>Subtotal (DPP)</span><span class="num">${rp(nota.totals.subtotal)}</span></div>
+  <div class="row"><span>PB1 (${nota.totals.pb1_rate}%)</span><span class="num">${rp(nota.totals.pb1_amount)}</span></div>
+  <div class="row b"><span>TOTAL</span><span class="num">${rp(nota.totals.grand_total)}</span></div>
+  <div class="hr"></div>
+  ${pays || `<div>Belum ada pembayaran.</div>`}
+  <div class="row"><span>Dibayar</span><span class="num">${rp(nota.totals.paid_total)}</span></div>
+  <div class="row b"><span>SISA</span><span class="num">${rp(nota.totals.remaining)}</span></div>
+  <div class="c"><span class="stamp">${esc(nota.document.status_stamp)}</span></div>
+  <div class="hr"></div>
+  <div class="c">${esc(nota.hotel.footer)}</div>
+</body></html>`
+}
+
 function buildPrintHtml(nota: HopeNotaData, format: NotaFormat): string {
+  if (format === "thermal58") return buildThermalHtml(nota, 58)
+  if (format === "thermal80") return buildThermalHtml(nota, 80)
   const is3Ply = format === "3ply"
   const rowsHtml = nota.lines.length
     ? nota.lines
@@ -278,16 +331,42 @@ export default function HopeNotaPrint(props: {
             </button>
             <button
               type="button"
+              onClick={() => setFormat("thermal58")}
+              className={cn(
+                "inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition-colors",
+                format === "thermal58"
+                  ? "bg-teal-700 text-white shadow-sm"
+                  : "border border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-100",
+              )}
+            >
+              <Receipt className="size-3.5" />
+              Thermal 58mm
+            </button>
+            <button
+              type="button"
+              onClick={() => setFormat("thermal80")}
+              className={cn(
+                "inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition-colors",
+                format === "thermal80"
+                  ? "bg-teal-700 text-white shadow-sm"
+                  : "border border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-100",
+              )}
+            >
+              <Receipt className="size-3.5" />
+              Thermal 80mm
+            </button>
+            <button
+              type="button"
               onClick={() => setFormat("3ply")}
               className={cn(
-                "inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors",
+                "inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition-colors",
                 format === "3ply"
                   ? "bg-zinc-900 text-white shadow-sm"
                   : "border border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-100",
               )}
             >
               <Layers className="size-4" />
-              Nota 3 Rangkap (Dot-Matrix NCR)
+              3 Rangkap NCR
             </button>
             {nota.stay.ota_prepaid && (
               <label className="ms-2 inline-flex cursor-pointer items-center gap-2 rounded-lg border border-sky-200 bg-sky-50 px-2.5 py-1.5 text-xs font-medium text-sky-900">
@@ -302,9 +381,43 @@ export default function HopeNotaPrint(props: {
           </div>
 
           <div className="flex items-center gap-2">
-            <Button onClick={handlePrint} className="bg-brand-600 text-white hover:bg-brand-700">
+            {(() => {
+              const wa = buildWaReceiptUrl({
+                phone: nota.stay.guest_phone,
+                hotelName: nota.hotel.name,
+                reservation: nota.stay.reservation || nota.document.invoice_number,
+                invoiceNo: nota.document.invoice_number,
+                guestName: nota.stay.guest_name,
+                roomNumber: nota.stay.room_number,
+                roomTypeName: nota.stay.room_type_name,
+                checkIn: nota.stay.check_in_date,
+                checkOut: nota.stay.check_out_date,
+                total: nota.totals.grand_total,
+                paid: nota.totals.paid_total,
+                remaining: nota.totals.remaining,
+                statusLabel: nota.document.status_stamp,
+              })
+              return wa ? (
+                <a
+                  href={wa}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-emerald-600 px-3 text-xs font-semibold text-white hover:bg-emerald-700"
+                >
+                  <MessageCircle className="size-4" />
+                  WA
+                </a>
+              ) : null
+            })()}
+            <Button onClick={handlePrint} className="bg-brand-600 text-xs text-white hover:bg-brand-700">
               <Printer className="size-4" />
-              {format === "3ply" ? "Print 3 Rangkap" : "Print / Simpan PDF A4"}
+              {format === "thermal58"
+                ? "Print 58mm"
+                : format === "thermal80"
+                  ? "Print 80mm"
+                  : format === "3ply"
+                    ? "Print 3 Rangkap"
+                    : "Print / PDF A4"}
             </Button>
             <button
               type="button"

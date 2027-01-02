@@ -1195,7 +1195,8 @@ export function BookingDialog(props: {
         </header>
 
         {done ? (
-          <div className="space-y-5 overflow-y-auto px-6 py-8 md:px-8">
+          <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+          <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-6 py-6 md:px-8">
             {done.walkIn ? (
               <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-5 py-4 text-emerald-800">
                 <p className="text-lg font-semibold">
@@ -1322,23 +1323,18 @@ export function BookingDialog(props: {
               />
             )}
 
-            <div className="flex flex-wrap gap-2">
+          </div>
+
+            <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-zinc-200 bg-zinc-50 px-6 py-3 md:px-8">
               {done.walkIn?.checked_in === 0 && !walkInCheckedIn && (
-                <Button className="px-5 py-2.5 text-base" onClick={() => setGuidedCheckIn(done.ref)}>
+                <Button className="px-5 py-2.5 text-sm" onClick={() => setGuidedCheckIn(done.ref)}>
                   {t("Finish check-in")}
                 </Button>
               )}
-              <Button
-                variant={done.walkIn?.checked_in === 0 && !walkInCheckedIn ? "outline" : undefined}
-                className="px-5 py-2.5 text-base"
-                onClick={props.onClose}
-              >
-                {t("Done")}
-              </Button>
               {done.walkIn?.folio && (
                 <Button
                   variant="outline"
-                  className="px-5 py-2.5 text-base"
+                  className="px-4 py-2.5 text-sm"
                   onClick={() => {
                     navigate(`/billing/${done.walkIn!.folio}`)
                     props.onClose()
@@ -1347,6 +1343,13 @@ export function BookingDialog(props: {
                   {t("Open bill")}
                 </Button>
               )}
+              <Button
+                variant={done.walkIn?.checked_in === 0 && !walkInCheckedIn ? "outline" : undefined}
+                className="px-5 py-2.5 text-sm"
+                onClick={props.onClose}
+              >
+                {t("Done")}
+              </Button>
             </div>
           </div>
         ) : (

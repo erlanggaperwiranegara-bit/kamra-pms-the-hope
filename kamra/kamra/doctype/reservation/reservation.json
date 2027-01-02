@@ -148,7 +148,13 @@
   "night_rates",
   "rate_lock_key",
   "access_released",
-  "access_released_on"
+  "access_released_on",
+  "id_type",
+  "id_number",
+  "breakfast_included",
+  "no_phone_flag",
+  "ota_commission_pct",
+  "hold_created_by"
  ],
  "fields": [
   {
@@ -487,7 +493,7 @@
    "label": "Market Segment",
    "options": "\nCorporate\nLeisure\nGroup\nMICE\nGovernment\nWedding\nLong Stay\nAirline Crew\nComplimentary\nHouse Use",
    "in_standard_filter": 1,
-   "description": "Who the business is (corporate, leisure, group…), for revenue reports by segment"
+   "description": "Who the business is (corporate, leisure, group\u2026), for revenue reports by segment"
   },
   {
    "fieldname": "company",
@@ -773,14 +779,14 @@
    "label": "Occupants"
   },
   {
-   "description": "Everyone staying in the room — the legal hotel register. Printed on the GRC.",
+   "description": "Everyone staying in the room \u2014 the legal hotel register. Printed on the GRC.",
    "fieldname": "occupants",
    "fieldtype": "Table",
    "label": "Occupants",
    "options": "Stay Occupant"
   },
   {
-   "description": "Extras chosen at booking — posted to the guest folio when it opens.",
+   "description": "Extras chosen at booking \u2014 posted to the guest folio when it opens.",
    "fieldname": "addons",
    "fieldtype": "Table",
    "label": "Add-ons",
@@ -1062,6 +1068,38 @@
    "fieldtype": "Table",
    "label": "Special Instructions",
    "options": "Stay Instruction"
+  },
+  {
+   "fieldname": "id_type",
+   "fieldtype": "Select",
+   "options": "\nKTP\nSIM\nPaspor",
+   "label": "ID Type"
+  },
+  {
+   "fieldname": "id_number",
+   "fieldtype": "Data",
+   "label": "ID Number"
+  },
+  {
+   "fieldname": "breakfast_included",
+   "fieldtype": "Check",
+   "label": "Breakfast Included"
+  },
+  {
+   "fieldname": "no_phone_flag",
+   "fieldtype": "Check",
+   "label": "Guest Has No Phone"
+  },
+  {
+   "fieldname": "ota_commission_pct",
+   "fieldtype": "Percent",
+   "label": "OTA Commission (%)"
+  },
+  {
+   "fieldname": "hold_created_by",
+   "fieldtype": "Link",
+   "options": "User",
+   "label": "HOLD Created By"
   }
  ],
  "grid_page_length": 50,

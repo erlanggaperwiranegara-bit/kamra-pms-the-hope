@@ -1492,20 +1492,45 @@ def booking_advance_percent(res) -> float:
 def _deposit_state(res) -> dict:
 	"""What the booking should have secured it with (its advance %, the
 	figure the quote promised), what has come in before arrival, and any
-	link already out with the guest."""
+	link already out with the guest.
+
+	When a property enforces full payment at check-in (e.g. The Hope Heritage)
+	and no smaller advance % policy is set, `expected` falls back to the full
+	stay total (`max(amount_after_tax, guest_folio.grand_total)`) so the
+	confirmation panel never shows '-' / Rp0 on an unpaid booking."""
 	from kamra.pricing import advance_amount
+	from kamra.settings import get_setting
 	total = float(res.amount_after_tax or 0)
-	pct = booking_advance_percent(res)
-	expected = advance_amount(res.property, total, pct)
 	paid = float(res.advance_paid or 0)
-	link = frappe.db.get_value(
+	folio = frappe.db.get_value(
 		"Folio", {"reservation": res.name, "folio_type": "Guest"},
-		["payment_link_url", "payment_link_amount"], as_dict=True) or {}
+		["grand_total", "payments_total", "payment_link_url", "payment_link_amount"],
+		as_dict=True,
+	) or {}
+	if float(folio.get("grand_total") or 0) > total:
+		total = float(folio.get("grand_total") or 0)
+	if float(folio.get("payments_total") or 0) > paid:
+		paid = float(folio.get("payments_total") or 0)
+	pct = booking_advance_percent(res)
+	require_full = bool(int(get_setting(res.property, "require_full_payment_at_checkin", 0) or 0))
+	is_ota = (getattr(res, "source", None) == "OTA") or bool(getattr(res, "ota_ref", None))
+	ota_prepaid = bool(is_ota and not int(getattr(res, "is_pay_at_hotel", 0) or 0))
+	if pct <= 0 and require_full and total > 0:
+		pct = 100.0
+		expected = advance_amount(res.property, total, 100.0)
+	else:
+		expected = advance_amount(res.property, total, pct)
+	due = 0.0 if ota_prepaid else max(0.0, advance_amount(res.property, expected - paid))
 	return {
-		"pct": pct, "expected": expected, "paid": paid,
-		"due": max(0.0, advance_amount(res.property, expected - paid)),
-		"link_url": link.get("payment_link_url"),
-		"link_amount": float(link.get("payment_link_amount") or 0) or None,
+		"pct": pct,
+		"expected": expected,
+		"total": total,
+		"paid": paid,
+		"due": due,
+		"remaining": 0.0 if ota_prepaid else max(0.0, round(total - paid)),
+		"ota_prepaid": ota_prepaid,
+		"link_url": folio.get("payment_link_url"),
+		"link_amount": float(folio.get("payment_link_amount") or 0) or None,
 		"can_take": res.status in _DEPOSIT_STATUSES,
 	}
 

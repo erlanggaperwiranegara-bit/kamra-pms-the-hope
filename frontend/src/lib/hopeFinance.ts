@@ -175,6 +175,7 @@ export interface HopeNotaData {
   stay: {
     reservation: string | null
     guest_name: string
+    guest_phone?: string
     room_number: string
     building: string
     floor: string

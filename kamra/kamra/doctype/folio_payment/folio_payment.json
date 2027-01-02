@@ -21,7 +21,17 @@
   "gl_code",
   "refund_of",
   "deposit_reservation",
-  "idempotency_key"
+  "idempotency_key",
+  "cash_received",
+  "change_given",
+  "target_account",
+  "proof_url",
+  "qris_confirmed",
+  "shift_session",
+  "created_by_user",
+  "is_voided",
+  "voided_by",
+  "void_reason"
  ],
  "fields": [
   {
@@ -139,6 +149,59 @@
    "no_copy": 1,
    "search_index": 1,
    "description": "The stay whose security deposit this is, on a line that was moved or refunded."
+  },
+  {
+   "fieldname": "cash_received",
+   "fieldtype": "Currency",
+   "label": "Cash Received"
+  },
+  {
+   "fieldname": "change_given",
+   "fieldtype": "Currency",
+   "label": "Change Given"
+  },
+  {
+   "fieldname": "target_account",
+   "fieldtype": "Data",
+   "label": "Target Bank Account"
+  },
+  {
+   "fieldname": "proof_url",
+   "fieldtype": "Attach",
+   "label": "Payment Proof"
+  },
+  {
+   "fieldname": "qris_confirmed",
+   "fieldtype": "Check",
+   "label": "QRIS Funds Confirmed"
+  },
+  {
+   "fieldname": "shift_session",
+   "fieldtype": "Link",
+   "options": "Cashier Session",
+   "label": "Shift Session"
+  },
+  {
+   "fieldname": "created_by_user",
+   "fieldtype": "Link",
+   "options": "User",
+   "label": "Recorded By"
+  },
+  {
+   "fieldname": "is_voided",
+   "fieldtype": "Check",
+   "label": "Voided"
+  },
+  {
+   "fieldname": "voided_by",
+   "fieldtype": "Link",
+   "options": "User",
+   "label": "Voided By"
+  },
+  {
+   "fieldname": "void_reason",
+   "fieldtype": "Small Text",
+   "label": "Void Reason"
   }
  ],
  "grid_page_length": 50,
